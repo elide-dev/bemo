@@ -6,18 +6,24 @@ on:
         description: Version published from this tested main revision
         value: ${{ jobs.release.outputs.version }}
 jobs:
+  release-please:
+    permissions:
+      contents: read
+      id-token: write
+    uses: elide-dev/build-infra/.github/workflows/release-please.yml@b92090c2407487ab5571c1bf8a6e4993fa4efb12
   release:
+    needs: release-please
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: release
     outputs:
       version: ${{ steps.draft.outputs.version }}
+      tag: ${{ steps.draft.outputs.tag }}
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
       actions: read
-      id-token: write
+      attestations: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,12 +31,6 @@ jobs:
       # Immutability is a repository policy managed by administrators. Its
       # settings endpoint requires Administration:read, unavailable to GITHUB_TOKEN.
       # publish verifies the release's immutable field using Contents permission.
-      - name: Create draft after verification
-        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
-        with:
-          skip-github-pull-request: true
-          config-file: release-please-config.json
-          manifest-file: .release-please-manifest.json
       - name: Select draft for this tested revision
         id: draft
         env:
@@ -47,24 +47,56 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/release.py stage
-      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: steps.draft.outputs.tag != ''
         with:
-          cosign-release: v3.0.5
-      - name: Sign and verify release assets
-        if: steps.draft.outputs.tag != ''
+          name: qualified-assets
+          path: build/release-assets/
+          if-no-files-found: error
+  sign:
+    needs: release
+    if: needs.release.outputs.tag != ''
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    uses: elide-dev/build-infra/.github/workflows/sign-release-assets.yml@b92090c2407487ab5571c1bf8a6e4993fa4efb12
+    with:
+      artifact: qualified-assets
+  publish:
+    needs: [release, sign]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: qualified-assets
+          path: build/release-assets
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ needs.sign.outputs.artifact }}
+          path: signed
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
+      - name: Verify each signature bundle for this repository and revision
         run: |
-          set -euo pipefail
-          cd build/release-assets
-          for asset in *.zip provenance-*.json SHA256SUMS; do
-            cosign sign-blob --yes --bundle "$asset.sigstore.json" "$asset"
-            cosign verify-blob --bundle "$asset.sigstore.json" \
-              --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/job.release.yml@refs/heads/main" \
-              --certificate-oidc-issuer https://token.actions.githubusercontent.com "$asset"
+          for asset in build/release-assets/*; do
+            cosign verify-blob "$asset" --bundle "signed/signatures/${asset##*/}.sigstore.json" \
+              --certificate-identity https://github.com/elide-dev/build-infra/.github/workflows/sign-release-assets.yml@b92090c2407487ab5571c1bf8a6e4993fa4efb12 \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              --certificate-github-workflow-repository "$GITHUB_REPOSITORY" \
+              --certificate-github-workflow-sha "$GITHUB_SHA"
           done
-      - name: Upload everything and publish last
-        if: steps.draft.outputs.tag != ''
+      - name: Publish the qualified downloads and signatures
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ steps.draft.outputs.tag }}
-        run: python3 tools/release.py publish
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          cp signed/signatures/* signed/release-key.asc build/release-assets/
+          python3 tools/release.py publish

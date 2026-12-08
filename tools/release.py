@@ -89,7 +89,7 @@ def publish():
     raise RuntimeError("Release tag and source version disagree")
   destination = ROOT / "build/release-assets"
   payload = expected_assets(version()) | {"SHA256SUMS"}
-  expected = payload | {name + ".sigstore.json" for name in payload}
+  expected = payload | {name + suffix for name in payload for suffix in (".sigstore.json", ".asc")} | {"release-key.asc"}
   if {p.name for p in destination.iterdir()} != expected:
     raise RuntimeError("Incomplete signed release asset set")
   release = find_release(repo, tag)

@@ -100,7 +100,7 @@ class ReleaseSafetyTest(unittest.TestCase):
       destination = root / "build/release-assets"
       destination.mkdir(parents=True)
       payload = release.expected_assets("0.1.0") | {"SHA256SUMS"}
-      names = payload | {name + ".sigstore.json" for name in payload}
+      names = payload | {name + suffix for name in payload for suffix in (".sigstore.json", ".asc")} | {"release-key.asc"}
       for name in names:
         (destination / name).write_bytes(b"asset")
       replies = [json.dumps([[{"id": 123, "tag_name": "v0.1.0", "draft": True, "assets": []}]]), "uploaded",
@@ -119,7 +119,7 @@ class ReleaseSafetyTest(unittest.TestCase):
         destination = root / "build/release-assets"
         destination.mkdir(parents=True)
         payload = release.expected_assets("0.1.0") | {"SHA256SUMS"}
-        for name in payload | {name + ".sigstore.json" for name in payload}:
+        for name in payload | {name + suffix for name in payload for suffix in (".sigstore.json", ".asc")} | {"release-key.asc"}:
           (destination / name).write_bytes(b"asset")
         with patch.object(release, "ROOT", root), patch.object(release, "version", return_value="0.1.0"), \
              patch.dict(os.environ, {"GITHUB_REPOSITORY": "elide-dev/bemo", "RELEASE_TAG": "v0.1.0"}), \
@@ -136,7 +136,7 @@ class ReleaseSafetyTest(unittest.TestCase):
         destination = root / "build/release-assets"
         destination.mkdir(parents=True)
         payload = release.expected_assets("0.1.0") | {"SHA256SUMS"}
-        names = payload | {name + ".sigstore.json" for name in payload}
+        names = payload | {name + suffix for name in payload for suffix in (".sigstore.json", ".asc")} | {"release-key.asc"}
         for name in names:
           (destination / name).write_bytes(b"asset")
         digest = "sha256:" + hashlib.sha256(b"asset").hexdigest()
