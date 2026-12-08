@@ -1,7 +1,6 @@
 # Release automation and verification
 
-Release Please maintains a release PR independently of verification, following
-Bali's workflow split. Its simple version strategy updates `.version`, the
+The shared Release Please workflow maintains a release PR after verification on main. Its simple version strategy updates `.version`, the
 Cargo workspace version, the core dependency constraint, both workspace
 entries in `Cargo.lock`, and the `bemo` entry in `fuzz/Cargo.lock`. The fuzz
 workspace has its own lockfile; keep its path dependency version in sync on every
@@ -35,7 +34,7 @@ replace it. Upload records retain the deployment UUID and per-artifact hashes
 for recovery after interrupted validation.
 
 The release environment scopes publication. The job signs every platform ZIP,
-provenance bundle, and checksum list with public Sigstore keyless signing. It
+provenance bundle, and checksum list with the default Elide OpenPGP key and public Sigstore keyless signing. It
 verifies each signature before upload, checks uploaded asset digests, then
 publishes the draft last. Enabling repository release immutability freezes its
 tag and assets at publication. Repository administrators must keep this policy
@@ -89,9 +88,13 @@ gh attestation verify bemo-VERSION-linux-x86_64-gnu-unsigned.zip \
   --deny-self-hosted-runners
 cosign verify-blob bemo-VERSION-linux-x86_64-gnu-unsigned.zip \
   --bundle bemo-VERSION-linux-x86_64-gnu-unsigned.zip.sigstore.json \
-  --certificate-identity https://github.com/elide-dev/bemo/.github/workflows/job.release.yml@refs/heads/main \
+  --certificate-identity https://github.com/elide-dev/build-infra/.github/workflows/sign-release-assets.yml@b92090c2407487ab5571c1bf8a6e4993fa4efb12 \
+  --certificate-github-workflow-repository elide-dev/bemo \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
+
+Through v0.5.0, the Sigstore certificate identity was
+`https://github.com/elide-dev/bemo/.github/workflows/job.release.yml@refs/heads/main`.
 
 For all assets, verify `SHA256SUMS.sigstore.json` against `SHA256SUMS` with the
 same cosign identity, then run `sha256sum -c SHA256SUMS` in the download directory.

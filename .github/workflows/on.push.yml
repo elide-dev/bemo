@@ -30,7 +30,7 @@ jobs:
     uses: ./.github/workflows/job.release.yml
     permissions:
       contents: write
-      pull-requests: write
+      attestations: read
       actions: read
       id-token: write
   packages:

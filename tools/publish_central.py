@@ -115,9 +115,14 @@ def fetch_release(destination, value):
       digest = "sha256:" + hashlib.sha256((downloaded / name).read_bytes()).hexdigest()
       if assets[name].get("digest") != digest:
         raise RuntimeError("GitHub release digest mismatch: " + name)
+    identity = f"https://github.com/{repo}/.github/workflows/job.release.yml@refs/heads/main"
+    constraints = []
+    if tuple(map(int, value.split("."))) > (0, 5, 0):
+      identity = "https://github.com/elide-dev/build-infra/.github/workflows/sign-release-assets.yml@b92090c2407487ab5571c1bf8a6e4993fa4efb12"
+      constraints = ["--certificate-github-workflow-repository", repo]
     subprocess.run(["cosign", "verify-blob", str(downloaded / "SHA256SUMS"),
                     "--bundle", str(downloaded / "SHA256SUMS.sigstore.json"),
-                    "--certificate-identity", f"https://github.com/{repo}/.github/workflows/job.release.yml@refs/heads/main",
+                    "--certificate-identity", identity, *constraints,
                     "--certificate-oidc-issuer", "https://token.actions.githubusercontent.com"], check=True)
     checksums = {}
     for line in (downloaded / "SHA256SUMS").read_text().splitlines():
