@@ -571,10 +571,10 @@ pub(crate) mod tests {
   impl Pair {
     pub(crate) fn new(window: u32) -> Self {
       let client_io = MemoryIo::default();
-      let mut handshake = Box::pin(
+      let mut handshake = std::pin::pin!(
         h2::client::Builder::new()
           .initial_window_size(window)
-          .handshake(client_io.clone()),
+          .handshake(client_io.clone())
       );
       let mut cx = Context::from_waker(Waker::noop());
       let Poll::Ready(Ok((sender, client))) = handshake.as_mut().poll(&mut cx) else {
@@ -1114,7 +1114,7 @@ pub(crate) mod tests {
   #[test]
   fn draining_before_the_handshake_completes_closes_after_connect() {
     let client_io = MemoryIo::default();
-    let mut handshake = Box::pin(h2::client::Builder::new().handshake::<_, Bytes>(client_io.clone()));
+    let mut handshake = std::pin::pin!(h2::client::Builder::new().handshake::<_, Bytes>(client_io.clone()));
     let mut cx = Context::from_waker(Waker::noop());
     let Poll::Ready(Ok((sender, client))) = handshake.as_mut().poll(&mut cx) else {
       panic!("in-memory client handshake should write its preface immediately");

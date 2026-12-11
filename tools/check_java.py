@@ -30,7 +30,9 @@ def analyze(kind, inputs, output, **kwargs):
         jar_dependency("org.checkerframework", "checker-qual", VERSIONS["checker"])]
   processors += [jar_dependency("org.checkerframework", "checker-qual", VERSIONS["checker"])]
   flags = (["-proc:none", "-XDcompilePolicy=simple", "--should-stop=ifError=FLOW",
-            "-Xplugin:ErrorProne -Xep:NullAway:ERROR -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=true"]
+            # Myna's C-context class joins a single header piece (StringJoin); the bindings stay checked.
+            "-Xplugin:ErrorProne -Xep:NullAway:ERROR -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=true"
+            " -XepExcludedPaths:.*/svm/generated/BemoNativesDirectives\\.java"]
            if kind == "error-prone" else
            ["-proc:only", "-processor", "org.checkerframework.checker.regex.RegexChecker,org.checkerframework.checker.formatter.FormatterChecker"])
   run(*compiler(), "--release", VERSIONS["jvm_release"], "-Xlint:all" if kind == "error-prone" else "-Xlint:all,-processing", "-Werror", "-Xmaxerrs", "1000", "-Xmaxwarns", "1000",

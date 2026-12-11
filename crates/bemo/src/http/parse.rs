@@ -408,6 +408,10 @@ impl Connection {
                 line[end] = b'\n';
                 end += 1;
               } else {
+                // RFC 9112 allows whitespace before `;`, not before CRLF: drop it with the extension.
+                while end > 0 && matches!(line[end - 1], b' ' | b'\t') {
+                  end -= 1;
+                }
                 line[end..end + 2].copy_from_slice(b"\r\n");
                 end += 2;
               }
@@ -1098,6 +1102,23 @@ mod tests {
       out.extend(feed(&mut conn, &wire[split..]));
       assert_eq!(body_of(&out), b"hello!", "split at {split}");
     }
+  }
+
+  #[test]
+  fn chunk_size_whitespace_is_allowed_only_before_an_extension() {
+    let wire = b"POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n2 \t;a\r\nhi\r\n0\r\n\r\n";
+    for split in 1..wire.len() {
+      let mut conn = Connection::new(budget());
+      let mut out = feed(&mut conn, &wire[..split]);
+      out.extend(feed(&mut conn, &wire[split..]));
+      assert_eq!(body_of(&out), b"hi", "split at {split}");
+    }
+    let mut conn = Connection::new(budget());
+    let out = feed(
+      &mut conn,
+      b"POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n2 \r\nhi\r\n0\r\n\r\n",
+    );
+    assert_eq!(error(out.last().unwrap()), ParseError::BadRequest);
   }
 
   #[test]

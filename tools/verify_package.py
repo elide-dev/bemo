@@ -165,8 +165,14 @@ def verify():
     assert manifest["members"] == bitcode.inventory(binary.read_bytes())
     assert manifest["seamFingerprint"] == (variant_dir / "seam.abi").read_text().strip()
     descriptor = json.loads((variant_dir / "seam.json").read_text())
-    assert descriptor["targetTriple"] == manifest["target"]
-    assert descriptor["schemaVersion"] == descriptor["bindingAbiVersion"] == 2
+    # Myna 0.25 descriptors are target-neutral: the triple lives in the manifest,
+    # and the descriptor records only the data model and byte order.
+    myna = json.loads((ROOT / "tools/versions.json").read_text())["myna"]
+    assert descriptor["generatorVersion"] == myna["version"]
+    data_model = "LLP64" if "windows" in manifest["target"] else "LP64"
+    assert descriptor["targetAbi"] == {"dataModel": data_model, "byteOrder": "little"}
+    assert descriptor["schemaVersion"] == 3
+    assert descriptor["bindingAbiVersion"] == 2
     assert descriptor["abiVersion"] == 3
     bitcode.verify(binary, variant_dir / "verify")
   print("Maven package contracts passed (resource loading, static linkage, and ThinLTO)")

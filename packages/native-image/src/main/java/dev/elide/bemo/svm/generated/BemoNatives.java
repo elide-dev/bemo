@@ -6,25 +6,37 @@ import com.oracle.svm.guest.staging.c.CGlobalDataFactory;
 import com.oracle.svm.shared.AlwaysInline;
 import com.oracle.svm.shared.Uninterruptible;
 import org.graalvm.nativeimage.c.CContext;
+import org.graalvm.nativeimage.c.constant.CConstant;
 import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.function.CFunctionPointer;
 import org.graalvm.nativeimage.c.function.CLibrary;
 import org.graalvm.nativeimage.c.function.InvokeCFunctionPointer;
+import org.graalvm.nativeimage.c.struct.CField;
+import org.graalvm.nativeimage.c.struct.CFieldAddress;
+import org.graalvm.nativeimage.c.struct.CStruct;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CIntPointer;
 import org.graalvm.nativeimage.c.type.CLongPointer;
 import org.graalvm.nativeimage.c.type.VoidPointer;
-import org.graalvm.word.Pointer;
+import org.graalvm.nativeimage.c.type.WordPointer;
 import org.graalvm.word.PointerBase;
 
-@CContext(dev.elide.bemo.svm.BemoDirectives.class)
+@CContext(BemoNativesDirectives.class)
 @CLibrary(value = "bemo_ffi", requireStatic = true)
 public final class BemoNatives {
   private BemoNatives() {}
 
   public static final String ABI_FINGERPRINT =
-      "7c0888c3332b5a3e3d74731fe7e3199d47f8f8fca9d0c96d79d71433d8827c39";
+      "dcb31a29c7fb2cdc89d8bbc428ccb900c68bc1c9d1f3908c07b2951da5bb4a38";
   public static final int BINDING_ABI_VERSION = 2;
+
+  /**
+   * The seam.h check. Only this generation's header defines the macro, and the image build's C
+   * query resolves every @CConstant of this class, so mixing generations fails the build. Never
+   * called; it costs the image nothing.
+   */
+  @CConstant("BEMO_SEAM_ABI_dcb31a29c7fb2cdc89d8bbc428ccb900c68bc1c9d1f3908c07b2951da5bb4a38")
+  static native int seamHeaderCheck();
 
   public interface bemo_abi_version_Leaf extends CFunctionPointer {
     @AlwaysInline("Myna binding ABI 2 native leaf")
@@ -162,6 +174,943 @@ public final class BemoNatives {
     static final CGlobalData<elide_transport_serving_helper_prepare_Leaf>
         elide_transport_serving_helper_prepare =
             CGlobalDataFactory.forSymbol("elide_transport_serving_helper_prepare");
+    static final CGlobalData<CFunctionPointer> bemo_alloc =
+        CGlobalDataFactory.forSymbol("bemo_alloc");
+    static final CGlobalData<CFunctionPointer> bemo_free =
+        CGlobalDataFactory.forSymbol("bemo_free");
+    static final CGlobalData<CFunctionPointer> elide_transport_buffer_freeze =
+        CGlobalDataFactory.forSymbol("elide_transport_buffer_freeze");
+    static final CGlobalData<CFunctionPointer> elide_transport_buffer_new =
+        CGlobalDataFactory.forSymbol("elide_transport_buffer_new");
+    static final CGlobalData<CFunctionPointer> elide_transport_buffer_release =
+        CGlobalDataFactory.forSymbol("elide_transport_buffer_release");
+    static final CGlobalData<CFunctionPointer> elide_transport_buffer_slice =
+        CGlobalDataFactory.forSymbol("elide_transport_buffer_slice");
+    static final CGlobalData<CFunctionPointer> elide_transport_buffer_view =
+        CGlobalDataFactory.forSymbol("elide_transport_buffer_view");
+    static final CGlobalData<CFunctionPointer> elide_transport_driver_backend =
+        CGlobalDataFactory.forSymbol("elide_transport_driver_backend");
+    static final CGlobalData<CFunctionPointer> elide_transport_driver_fallback =
+        CGlobalDataFactory.forSymbol("elide_transport_driver_fallback");
+    static final CGlobalData<CFunctionPointer> elide_transport_driver_new =
+        CGlobalDataFactory.forSymbol("elide_transport_driver_new");
+    static final CGlobalData<CFunctionPointer> elide_transport_driver_poll =
+        CGlobalDataFactory.forSymbol("elide_transport_driver_poll");
+    static final CGlobalData<CFunctionPointer> elide_transport_driver_poll_batch_callback =
+        CGlobalDataFactory.forSymbol("elide_transport_driver_poll_batch_callback");
+    static final CGlobalData<CFunctionPointer> elide_transport_driver_poll_callback =
+        CGlobalDataFactory.forSymbol("elide_transport_driver_poll_callback");
+    static final CGlobalData<CFunctionPointer> elide_transport_driver_release =
+        CGlobalDataFactory.forSymbol("elide_transport_driver_release");
+    static final CGlobalData<CFunctionPointer> elide_transport_driver_wake =
+        CGlobalDataFactory.forSymbol("elide_transport_driver_wake");
+    static final CGlobalData<CFunctionPointer> elide_transport_engine_context_new =
+        CGlobalDataFactory.forSymbol("elide_transport_engine_context_new");
+    static final CGlobalData<CFunctionPointer> elide_transport_engine_context_release =
+        CGlobalDataFactory.forSymbol("elide_transport_engine_context_release");
+    static final CGlobalData<CFunctionPointer> elide_transport_engine_control =
+        CGlobalDataFactory.forSymbol("elide_transport_engine_control");
+    static final CGlobalData<CFunctionPointer> elide_transport_engine_info =
+        CGlobalDataFactory.forSymbol("elide_transport_engine_info");
+    static final CGlobalData<CFunctionPointer> elide_transport_engine_new =
+        CGlobalDataFactory.forSymbol("elide_transport_engine_new");
+    static final CGlobalData<CFunctionPointer> elide_transport_engine_release =
+        CGlobalDataFactory.forSymbol("elide_transport_engine_release");
+    static final CGlobalData<CFunctionPointer> elide_transport_engine_unwrap =
+        CGlobalDataFactory.forSymbol("elide_transport_engine_unwrap");
+    static final CGlobalData<CFunctionPointer> elide_transport_engine_wrap =
+        CGlobalDataFactory.forSymbol("elide_transport_engine_wrap");
+    static final CGlobalData<CFunctionPointer> elide_transport_gzip_compress =
+        CGlobalDataFactory.forSymbol("elide_transport_gzip_compress");
+    static final CGlobalData<CFunctionPointer> elide_transport_gzip_new =
+        CGlobalDataFactory.forSymbol("elide_transport_gzip_new");
+    static final CGlobalData<CFunctionPointer> elide_transport_gzip_release =
+        CGlobalDataFactory.forSymbol("elide_transport_gzip_release");
+    static final CGlobalData<CFunctionPointer> elide_transport_http_chunk_prepare =
+        CGlobalDataFactory.forSymbol("elide_transport_http_chunk_prepare");
+    static final CGlobalData<CFunctionPointer> elide_transport_http_chunk_send =
+        CGlobalDataFactory.forSymbol("elide_transport_http_chunk_send");
+    static final CGlobalData<CFunctionPointer> elide_transport_http_drain =
+        CGlobalDataFactory.forSymbol("elide_transport_http_drain");
+    static final CGlobalData<CFunctionPointer> elide_transport_http_free =
+        CGlobalDataFactory.forSymbol("elide_transport_http_free");
+    static final CGlobalData<CFunctionPointer> elide_transport_http_head_release =
+        CGlobalDataFactory.forSymbol("elide_transport_http_head_release");
+    static final CGlobalData<CFunctionPointer> elide_transport_http_prepare =
+        CGlobalDataFactory.forSymbol("elide_transport_http_prepare");
+    static final CGlobalData<CFunctionPointer> elide_transport_http_release =
+        CGlobalDataFactory.forSymbol("elide_transport_http_release");
+    static final CGlobalData<CFunctionPointer> elide_transport_http_respond =
+        CGlobalDataFactory.forSymbol("elide_transport_http_respond");
+    static final CGlobalData<CFunctionPointer> elide_transport_http_retain =
+        CGlobalDataFactory.forSymbol("elide_transport_http_retain");
+    static final CGlobalData<CFunctionPointer> elide_transport_http_retire =
+        CGlobalDataFactory.forSymbol("elide_transport_http_retire");
+    static final CGlobalData<CFunctionPointer> elide_transport_http_segment_ack =
+        CGlobalDataFactory.forSymbol("elide_transport_http_segment_ack");
+    static final CGlobalData<CFunctionPointer> elide_transport_http_segment_release =
+        CGlobalDataFactory.forSymbol("elide_transport_http_segment_release");
+    static final CGlobalData<CFunctionPointer> elide_transport_http_segment_release_retired =
+        CGlobalDataFactory.forSymbol("elide_transport_http_segment_release_retired");
+    static final CGlobalData<CFunctionPointer> elide_transport_http_send =
+        CGlobalDataFactory.forSymbol("elide_transport_http_send");
+    static final CGlobalData<CFunctionPointer> elide_transport_owner_new =
+        CGlobalDataFactory.forSymbol("elide_transport_owner_new");
+    static final CGlobalData<CFunctionPointer> elide_transport_owner_release =
+        CGlobalDataFactory.forSymbol("elide_transport_owner_release");
+    static final CGlobalData<CFunctionPointer> elide_transport_owner_used =
+        CGlobalDataFactory.forSymbol("elide_transport_owner_used");
+    static final CGlobalData<CFunctionPointer> elide_transport_serving_available_cores =
+        CGlobalDataFactory.forSymbol("elide_transport_serving_available_cores");
+    static final CGlobalData<CFunctionPointer> elide_transport_serving_close =
+        CGlobalDataFactory.forSymbol("elide_transport_serving_close");
+    static final CGlobalData<CFunctionPointer> elide_transport_serving_context_enter =
+        CGlobalDataFactory.forSymbol("elide_transport_serving_context_enter");
+    static final CGlobalData<CFunctionPointer> elide_transport_serving_context_leave =
+        CGlobalDataFactory.forSymbol("elide_transport_serving_context_leave");
+    static final CGlobalData<CFunctionPointer> elide_transport_serving_cpu =
+        CGlobalDataFactory.forSymbol("elide_transport_serving_cpu");
+    static final CGlobalData<CFunctionPointer> elide_transport_serving_driver =
+        CGlobalDataFactory.forSymbol("elide_transport_serving_driver");
+    static final CGlobalData<CFunctionPointer> elide_transport_serving_helper_release =
+        CGlobalDataFactory.forSymbol("elide_transport_serving_helper_release");
+    static final CGlobalData<CFunctionPointer> elide_transport_serving_helper_start =
+        CGlobalDataFactory.forSymbol("elide_transport_serving_helper_start");
+    static final CGlobalData<CFunctionPointer> elide_transport_serving_listen =
+        CGlobalDataFactory.forSymbol("elide_transport_serving_listen");
+    static final CGlobalData<CFunctionPointer> elide_transport_serving_listener_close =
+        CGlobalDataFactory.forSymbol("elide_transport_serving_listener_close");
+    static final CGlobalData<CFunctionPointer> elide_transport_serving_new =
+        CGlobalDataFactory.forSymbol("elide_transport_serving_new");
+    static final CGlobalData<CFunctionPointer> elide_transport_serving_ready =
+        CGlobalDataFactory.forSymbol("elide_transport_serving_ready");
+    static final CGlobalData<CFunctionPointer> elide_transport_serving_split_new =
+        CGlobalDataFactory.forSymbol("elide_transport_serving_split_new");
+    static final CGlobalData<CFunctionPointer> elide_transport_serving_worker_driver =
+        CGlobalDataFactory.forSymbol("elide_transport_serving_worker_driver");
+    static final CGlobalData<CFunctionPointer> elide_transport_serving_workers =
+        CGlobalDataFactory.forSymbol("elide_transport_serving_workers");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_accept =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_accept");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_address =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_address");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_adopt =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_adopt");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_close =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_close");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_connect =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_connect");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_discard =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_discard");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_http =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_http");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_http_tls =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_http_tls");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_listen =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_listen");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_option =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_option");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_receive =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_receive");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_receive_new =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_receive_new");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_receive_new_result =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_receive_new_result");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_send =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_send");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_send_gathered =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_send_gathered");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_send_inline =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_send_inline");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_send_inline_vectored =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_send_inline_vectored");
+    static final CGlobalData<CFunctionPointer> elide_transport_socket_shutdown =
+        CGlobalDataFactory.forSymbol("elide_transport_socket_shutdown");
+    static final CGlobalData<CFunctionPointer> elide_transport_tls_client =
+        CGlobalDataFactory.forSymbol("elide_transport_tls_client");
+    static final CGlobalData<CFunctionPointer> elide_transport_tls_context_release =
+        CGlobalDataFactory.forSymbol("elide_transport_tls_context_release");
+    static final CGlobalData<CFunctionPointer> elide_transport_tls_feed =
+        CGlobalDataFactory.forSymbol("elide_transport_tls_feed");
+    static final CGlobalData<CFunctionPointer> elide_transport_tls_new =
+        CGlobalDataFactory.forSymbol("elide_transport_tls_new");
+    static final CGlobalData<CFunctionPointer> elide_transport_tls_protocol =
+        CGlobalDataFactory.forSymbol("elide_transport_tls_protocol");
+    static final CGlobalData<CFunctionPointer> elide_transport_tls_release =
+        CGlobalDataFactory.forSymbol("elide_transport_tls_release");
+    static final CGlobalData<CFunctionPointer> elide_transport_tls_server =
+        CGlobalDataFactory.forSymbol("elide_transport_tls_server");
+    static final CGlobalData<CFunctionPointer> elide_transport_tls_step =
+        CGlobalDataFactory.forSymbol("elide_transport_tls_step");
+    static final CGlobalData<CFunctionPointer> elide_transport_workload_close =
+        CGlobalDataFactory.forSymbol("elide_transport_workload_close");
+  }
+
+  /**
+   * The linked address of bemo_abi_version, for a symbol handed to native code rather than called.
+   */
+  public static CFunctionPointer bemo_abi_version_address() {
+    return MynaSymbols.bemo_abi_version.get();
+  }
+
+  /** The linked address of bemo_alloc, for a symbol handed to native code rather than called. */
+  public static CFunctionPointer bemo_alloc_address() {
+    return MynaSymbols.bemo_alloc.get();
+  }
+
+  /**
+   * The linked address of bemo_alloc_live, for a symbol handed to native code rather than called.
+   */
+  public static CFunctionPointer bemo_alloc_live_address() {
+    return MynaSymbols.bemo_alloc_live.get();
+  }
+
+  /**
+   * The linked address of bemo_capabilities, for a symbol handed to native code rather than called.
+   */
+  public static CFunctionPointer bemo_capabilities_address() {
+    return MynaSymbols.bemo_capabilities.get();
+  }
+
+  /** The linked address of bemo_free, for a symbol handed to native code rather than called. */
+  public static CFunctionPointer bemo_free_address() {
+    return MynaSymbols.bemo_free.get();
+  }
+
+  /**
+   * The linked address of elide_transport_abi_version, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_abi_version_address() {
+    return MynaSymbols.elide_transport_abi_version.get();
+  }
+
+  /**
+   * The linked address of elide_transport_buffer_freeze, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_buffer_freeze_address() {
+    return MynaSymbols.elide_transport_buffer_freeze.get();
+  }
+
+  /**
+   * The linked address of elide_transport_buffer_new, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_buffer_new_address() {
+    return MynaSymbols.elide_transport_buffer_new.get();
+  }
+
+  /**
+   * The linked address of elide_transport_buffer_release, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_buffer_release_address() {
+    return MynaSymbols.elide_transport_buffer_release.get();
+  }
+
+  /**
+   * The linked address of elide_transport_buffer_slice, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_buffer_slice_address() {
+    return MynaSymbols.elide_transport_buffer_slice.get();
+  }
+
+  /**
+   * The linked address of elide_transport_buffer_view, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_buffer_view_address() {
+    return MynaSymbols.elide_transport_buffer_view.get();
+  }
+
+  /**
+   * The linked address of elide_transport_driver_backend, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_driver_backend_address() {
+    return MynaSymbols.elide_transport_driver_backend.get();
+  }
+
+  /**
+   * The linked address of elide_transport_driver_fallback, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_driver_fallback_address() {
+    return MynaSymbols.elide_transport_driver_fallback.get();
+  }
+
+  /**
+   * The linked address of elide_transport_driver_new, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_driver_new_address() {
+    return MynaSymbols.elide_transport_driver_new.get();
+  }
+
+  /**
+   * The linked address of elide_transport_driver_poll, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_driver_poll_address() {
+    return MynaSymbols.elide_transport_driver_poll.get();
+  }
+
+  /**
+   * The linked address of elide_transport_driver_poll_batch_callback, for a symbol handed to native
+   * code rather than called.
+   */
+  public static CFunctionPointer elide_transport_driver_poll_batch_callback_address() {
+    return MynaSymbols.elide_transport_driver_poll_batch_callback.get();
+  }
+
+  /**
+   * The linked address of elide_transport_driver_poll_callback, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_driver_poll_callback_address() {
+    return MynaSymbols.elide_transport_driver_poll_callback.get();
+  }
+
+  /**
+   * The linked address of elide_transport_driver_release, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_driver_release_address() {
+    return MynaSymbols.elide_transport_driver_release.get();
+  }
+
+  /**
+   * The linked address of elide_transport_driver_wake, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_driver_wake_address() {
+    return MynaSymbols.elide_transport_driver_wake.get();
+  }
+
+  /**
+   * The linked address of elide_transport_engine_context_new, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_engine_context_new_address() {
+    return MynaSymbols.elide_transport_engine_context_new.get();
+  }
+
+  /**
+   * The linked address of elide_transport_engine_context_release, for a symbol handed to native
+   * code rather than called.
+   */
+  public static CFunctionPointer elide_transport_engine_context_release_address() {
+    return MynaSymbols.elide_transport_engine_context_release.get();
+  }
+
+  /**
+   * The linked address of elide_transport_engine_control, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_engine_control_address() {
+    return MynaSymbols.elide_transport_engine_control.get();
+  }
+
+  /**
+   * The linked address of elide_transport_engine_info, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_engine_info_address() {
+    return MynaSymbols.elide_transport_engine_info.get();
+  }
+
+  /**
+   * The linked address of elide_transport_engine_new, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_engine_new_address() {
+    return MynaSymbols.elide_transport_engine_new.get();
+  }
+
+  /**
+   * The linked address of elide_transport_engine_release, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_engine_release_address() {
+    return MynaSymbols.elide_transport_engine_release.get();
+  }
+
+  /**
+   * The linked address of elide_transport_engine_unwrap, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_engine_unwrap_address() {
+    return MynaSymbols.elide_transport_engine_unwrap.get();
+  }
+
+  /**
+   * The linked address of elide_transport_engine_wrap, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_engine_wrap_address() {
+    return MynaSymbols.elide_transport_engine_wrap.get();
+  }
+
+  /**
+   * The linked address of elide_transport_gzip_compress, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_gzip_compress_address() {
+    return MynaSymbols.elide_transport_gzip_compress.get();
+  }
+
+  /**
+   * The linked address of elide_transport_gzip_new, for a symbol handed to native code rather than
+   * called.
+   */
+  public static CFunctionPointer elide_transport_gzip_new_address() {
+    return MynaSymbols.elide_transport_gzip_new.get();
+  }
+
+  /**
+   * The linked address of elide_transport_gzip_release, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_gzip_release_address() {
+    return MynaSymbols.elide_transport_gzip_release.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_chunk_prepare, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_http_chunk_prepare_address() {
+    return MynaSymbols.elide_transport_http_chunk_prepare.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_chunk_send, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_http_chunk_send_address() {
+    return MynaSymbols.elide_transport_http_chunk_send.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_drain, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_http_drain_address() {
+    return MynaSymbols.elide_transport_http_drain.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_free, for a symbol handed to native code rather than
+   * called.
+   */
+  public static CFunctionPointer elide_transport_http_free_address() {
+    return MynaSymbols.elide_transport_http_free.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_head_release, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_http_head_release_address() {
+    return MynaSymbols.elide_transport_http_head_release.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_header_count, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_http_header_count_address() {
+    return MynaSymbols.elide_transport_http_header_count.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_keep_alive, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_http_keep_alive_address() {
+    return MynaSymbols.elide_transport_http_keep_alive.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_method, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_http_method_address() {
+    return MynaSymbols.elide_transport_http_method.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_prepare, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_http_prepare_address() {
+    return MynaSymbols.elide_transport_http_prepare.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_release, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_http_release_address() {
+    return MynaSymbols.elide_transport_http_release.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_respond, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_http_respond_address() {
+    return MynaSymbols.elide_transport_http_respond.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_retain, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_http_retain_address() {
+    return MynaSymbols.elide_transport_http_retain.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_retire, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_http_retire_address() {
+    return MynaSymbols.elide_transport_http_retire.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_segment_ack, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_http_segment_ack_address() {
+    return MynaSymbols.elide_transport_http_segment_ack.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_segment_release, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_http_segment_release_address() {
+    return MynaSymbols.elide_transport_http_segment_release.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_segment_release_retired, for a symbol handed to
+   * native code rather than called.
+   */
+  public static CFunctionPointer elide_transport_http_segment_release_retired_address() {
+    return MynaSymbols.elide_transport_http_segment_release_retired.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_send, for a symbol handed to native code rather than
+   * called.
+   */
+  public static CFunctionPointer elide_transport_http_send_address() {
+    return MynaSymbols.elide_transport_http_send.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_spans, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_http_spans_address() {
+    return MynaSymbols.elide_transport_http_spans.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_version, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_http_version_address() {
+    return MynaSymbols.elide_transport_http_version.get();
+  }
+
+  /**
+   * The linked address of elide_transport_http_view, for a symbol handed to native code rather than
+   * called.
+   */
+  public static CFunctionPointer elide_transport_http_view_address() {
+    return MynaSymbols.elide_transport_http_view.get();
+  }
+
+  /**
+   * The linked address of elide_transport_last_error, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_last_error_address() {
+    return MynaSymbols.elide_transport_last_error.get();
+  }
+
+  /**
+   * The linked address of elide_transport_owner_new, for a symbol handed to native code rather than
+   * called.
+   */
+  public static CFunctionPointer elide_transport_owner_new_address() {
+    return MynaSymbols.elide_transport_owner_new.get();
+  }
+
+  /**
+   * The linked address of elide_transport_owner_release, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_owner_release_address() {
+    return MynaSymbols.elide_transport_owner_release.get();
+  }
+
+  /**
+   * The linked address of elide_transport_owner_used, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_owner_used_address() {
+    return MynaSymbols.elide_transport_owner_used.get();
+  }
+
+  /**
+   * The linked address of elide_transport_serving_available_cores, for a symbol handed to native
+   * code rather than called.
+   */
+  public static CFunctionPointer elide_transport_serving_available_cores_address() {
+    return MynaSymbols.elide_transport_serving_available_cores.get();
+  }
+
+  /**
+   * The linked address of elide_transport_serving_close, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_serving_close_address() {
+    return MynaSymbols.elide_transport_serving_close.get();
+  }
+
+  /**
+   * The linked address of elide_transport_serving_context_enter, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_serving_context_enter_address() {
+    return MynaSymbols.elide_transport_serving_context_enter.get();
+  }
+
+  /**
+   * The linked address of elide_transport_serving_context_leave, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_serving_context_leave_address() {
+    return MynaSymbols.elide_transport_serving_context_leave.get();
+  }
+
+  /**
+   * The linked address of elide_transport_serving_cpu, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_serving_cpu_address() {
+    return MynaSymbols.elide_transport_serving_cpu.get();
+  }
+
+  /**
+   * The linked address of elide_transport_serving_driver, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_serving_driver_address() {
+    return MynaSymbols.elide_transport_serving_driver.get();
+  }
+
+  /**
+   * The linked address of elide_transport_serving_helper_prepare, for a symbol handed to native
+   * code rather than called.
+   */
+  public static CFunctionPointer elide_transport_serving_helper_prepare_address() {
+    return MynaSymbols.elide_transport_serving_helper_prepare.get();
+  }
+
+  /**
+   * The linked address of elide_transport_serving_helper_release, for a symbol handed to native
+   * code rather than called.
+   */
+  public static CFunctionPointer elide_transport_serving_helper_release_address() {
+    return MynaSymbols.elide_transport_serving_helper_release.get();
+  }
+
+  /**
+   * The linked address of elide_transport_serving_helper_start, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_serving_helper_start_address() {
+    return MynaSymbols.elide_transport_serving_helper_start.get();
+  }
+
+  /**
+   * The linked address of elide_transport_serving_listen, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_serving_listen_address() {
+    return MynaSymbols.elide_transport_serving_listen.get();
+  }
+
+  /**
+   * The linked address of elide_transport_serving_listener_close, for a symbol handed to native
+   * code rather than called.
+   */
+  public static CFunctionPointer elide_transport_serving_listener_close_address() {
+    return MynaSymbols.elide_transport_serving_listener_close.get();
+  }
+
+  /**
+   * The linked address of elide_transport_serving_new, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_serving_new_address() {
+    return MynaSymbols.elide_transport_serving_new.get();
+  }
+
+  /**
+   * The linked address of elide_transport_serving_ready, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_serving_ready_address() {
+    return MynaSymbols.elide_transport_serving_ready.get();
+  }
+
+  /**
+   * The linked address of elide_transport_serving_split_new, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_serving_split_new_address() {
+    return MynaSymbols.elide_transport_serving_split_new.get();
+  }
+
+  /**
+   * The linked address of elide_transport_serving_worker_driver, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_serving_worker_driver_address() {
+    return MynaSymbols.elide_transport_serving_worker_driver.get();
+  }
+
+  /**
+   * The linked address of elide_transport_serving_workers, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_serving_workers_address() {
+    return MynaSymbols.elide_transport_serving_workers.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_accept, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_socket_accept_address() {
+    return MynaSymbols.elide_transport_socket_accept.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_address, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_socket_address_address() {
+    return MynaSymbols.elide_transport_socket_address.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_adopt, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_socket_adopt_address() {
+    return MynaSymbols.elide_transport_socket_adopt.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_close, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_socket_close_address() {
+    return MynaSymbols.elide_transport_socket_close.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_connect, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_socket_connect_address() {
+    return MynaSymbols.elide_transport_socket_connect.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_discard, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_socket_discard_address() {
+    return MynaSymbols.elide_transport_socket_discard.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_http, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_socket_http_address() {
+    return MynaSymbols.elide_transport_socket_http.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_http_tls, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_socket_http_tls_address() {
+    return MynaSymbols.elide_transport_socket_http_tls.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_listen, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_socket_listen_address() {
+    return MynaSymbols.elide_transport_socket_listen.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_option, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_socket_option_address() {
+    return MynaSymbols.elide_transport_socket_option.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_receive, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_socket_receive_address() {
+    return MynaSymbols.elide_transport_socket_receive.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_receive_new, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_socket_receive_new_address() {
+    return MynaSymbols.elide_transport_socket_receive_new.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_receive_new_result, for a symbol handed to native
+   * code rather than called.
+   */
+  public static CFunctionPointer elide_transport_socket_receive_new_result_address() {
+    return MynaSymbols.elide_transport_socket_receive_new_result.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_send, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_socket_send_address() {
+    return MynaSymbols.elide_transport_socket_send.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_send_gathered, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_socket_send_gathered_address() {
+    return MynaSymbols.elide_transport_socket_send_gathered.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_send_inline, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_socket_send_inline_address() {
+    return MynaSymbols.elide_transport_socket_send_inline.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_send_inline_vectored, for a symbol handed to
+   * native code rather than called.
+   */
+  public static CFunctionPointer elide_transport_socket_send_inline_vectored_address() {
+    return MynaSymbols.elide_transport_socket_send_inline_vectored.get();
+  }
+
+  /**
+   * The linked address of elide_transport_socket_shutdown, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_socket_shutdown_address() {
+    return MynaSymbols.elide_transport_socket_shutdown.get();
+  }
+
+  /**
+   * The linked address of elide_transport_tls_client, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_tls_client_address() {
+    return MynaSymbols.elide_transport_tls_client.get();
+  }
+
+  /**
+   * The linked address of elide_transport_tls_context_release, for a symbol handed to native code
+   * rather than called.
+   */
+  public static CFunctionPointer elide_transport_tls_context_release_address() {
+    return MynaSymbols.elide_transport_tls_context_release.get();
+  }
+
+  /**
+   * The linked address of elide_transport_tls_feed, for a symbol handed to native code rather than
+   * called.
+   */
+  public static CFunctionPointer elide_transport_tls_feed_address() {
+    return MynaSymbols.elide_transport_tls_feed.get();
+  }
+
+  /**
+   * The linked address of elide_transport_tls_new, for a symbol handed to native code rather than
+   * called.
+   */
+  public static CFunctionPointer elide_transport_tls_new_address() {
+    return MynaSymbols.elide_transport_tls_new.get();
+  }
+
+  /**
+   * The linked address of elide_transport_tls_protocol, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_tls_protocol_address() {
+    return MynaSymbols.elide_transport_tls_protocol.get();
+  }
+
+  /**
+   * The linked address of elide_transport_tls_release, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_tls_release_address() {
+    return MynaSymbols.elide_transport_tls_release.get();
+  }
+
+  /**
+   * The linked address of elide_transport_tls_server, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_tls_server_address() {
+    return MynaSymbols.elide_transport_tls_server.get();
+  }
+
+  /**
+   * The linked address of elide_transport_tls_step, for a symbol handed to native code rather than
+   * called.
+   */
+  public static CFunctionPointer elide_transport_tls_step_address() {
+    return MynaSymbols.elide_transport_tls_step.get();
+  }
+
+  /**
+   * The linked address of elide_transport_workload_close, for a symbol handed to native code rather
+   * than called.
+   */
+  public static CFunctionPointer elide_transport_workload_close_address() {
+    return MynaSymbols.elide_transport_workload_close.get();
   }
 
   /** Runtime address: never initialized in the build host. */
@@ -233,82 +1182,88 @@ public final class BemoNatives {
         MynaSymbols.elide_transport_serving_helper_prepare.get();
   }
 
-  public static final class elide_transport_buffer_view_t {
-    private elide_transport_buffer_view_t() {}
+  @CStruct(value = "elide_transport_buffer_view_t", addStructKeyword = true)
+  public interface elide_transport_buffer_view_t extends PointerBase {
+    int SIZE = 32;
+    int ALIGNMENT = 8;
 
-    public static final int SIZE = 32;
-    public static final int ALIGNMENT = 8;
+    @CField("address")
+    VoidPointer address();
 
-    public static VoidPointer address(PointerBase record) {
-      return ((Pointer) record).readWord(0);
-    }
+    @CField("address")
+    void address(VoidPointer value);
 
-    public static void address(PointerBase record, VoidPointer value) {
-      ((Pointer) record).writeWord(0, value);
-    }
+    @CFieldAddress("address")
+    WordPointer addressOfAddress();
 
-    public static long capacity(PointerBase record) {
-      return ((Pointer) record).readLong(8);
-    }
+    @CField("capacity")
+    long capacity();
 
-    public static void capacity(PointerBase record, long value) {
-      ((Pointer) record).writeLong(8, value);
-    }
+    @CField("capacity")
+    void capacity(long value);
 
-    public static long length(PointerBase record) {
-      return ((Pointer) record).readLong(16);
-    }
+    @CFieldAddress("capacity")
+    CLongPointer addressOfCapacity();
 
-    public static void length(PointerBase record, long value) {
-      ((Pointer) record).writeLong(16, value);
-    }
+    @CField("length")
+    long length();
 
-    public static long flags(PointerBase record) {
-      return ((Pointer) record).readLong(24);
-    }
+    @CField("length")
+    void length(long value);
 
-    public static void flags(PointerBase record, long value) {
-      ((Pointer) record).writeLong(24, value);
-    }
+    @CFieldAddress("length")
+    CLongPointer addressOfLength();
+
+    @CField("flags")
+    long flags();
+
+    @CField("flags")
+    void flags(long value);
+
+    @CFieldAddress("flags")
+    CLongPointer addressOfFlags();
   }
 
-  public static final class elide_transport_receive_result_t {
-    private elide_transport_receive_result_t() {}
+  @CStruct(value = "elide_transport_receive_result_t", addStructKeyword = true)
+  public interface elide_transport_receive_result_t extends PointerBase {
+    int SIZE = 32;
+    int ALIGNMENT = 8;
 
-    public static final int SIZE = 32;
-    public static final int ALIGNMENT = 8;
+    @CField("operation")
+    long operation();
 
-    public static long operation(PointerBase record) {
-      return ((Pointer) record).readLong(0);
-    }
+    @CField("operation")
+    void operation(long value);
 
-    public static void operation(PointerBase record, long value) {
-      ((Pointer) record).writeLong(0, value);
-    }
+    @CFieldAddress("operation")
+    CLongPointer addressOfOperation();
 
-    public static long buffer(PointerBase record) {
-      return ((Pointer) record).readLong(8);
-    }
+    @CField("buffer")
+    long buffer();
 
-    public static void buffer(PointerBase record, long value) {
-      ((Pointer) record).writeLong(8, value);
-    }
+    @CField("buffer")
+    void buffer(long value);
 
-    public static VoidPointer address(PointerBase record) {
-      return ((Pointer) record).readWord(16);
-    }
+    @CFieldAddress("buffer")
+    CLongPointer addressOfBuffer();
 
-    public static void address(PointerBase record, VoidPointer value) {
-      ((Pointer) record).writeWord(16, value);
-    }
+    @CField("address")
+    VoidPointer address();
 
-    public static long result(PointerBase record) {
-      return ((Pointer) record).readLong(24);
-    }
+    @CField("address")
+    void address(VoidPointer value);
 
-    public static void result(PointerBase record, long value) {
-      ((Pointer) record).writeLong(24, value);
-    }
+    @CFieldAddress("address")
+    WordPointer addressOfAddress();
+
+    @CField("result")
+    long result();
+
+    @CField("result")
+    void result(long value);
+
+    @CFieldAddress("result")
+    CLongPointer addressOfResult();
   }
 
   /** Resolve before entering an uninterruptible caller; retain the linked library. */
@@ -374,7 +1329,8 @@ public final class BemoNatives {
   public static native long elide_transport_buffer_slice(long buffer, long offset, long length);
 
   @CFunction(value = "elide_transport_buffer_view")
-  public static native int elide_transport_buffer_view(long buffer, PointerBase output);
+  public static native int elide_transport_buffer_view(
+      long buffer, elide_transport_buffer_view_t output);
 
   @CFunction(value = "elide_transport_driver_backend")
   public static native int elide_transport_driver_backend(long driver);
@@ -715,7 +1671,12 @@ public final class BemoNatives {
 
   @CFunction(value = "elide_transport_socket_receive_new_result")
   public static native int elide_transport_socket_receive_new_result(
-      long workload, long driver, long socket, long owner, long capacity, PointerBase output);
+      long workload,
+      long driver,
+      long socket,
+      long owner,
+      long capacity,
+      elide_transport_receive_result_t output);
 
   @CFunction(value = "elide_transport_socket_send")
   public static native long elide_transport_socket_send(

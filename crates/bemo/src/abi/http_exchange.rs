@@ -79,12 +79,13 @@ impl ExchangeStore {
     // SAFETY: The live filter guarantees initialization; the table is exclusively borrowed.
     let entry = unsafe { slot.storage.assume_init_mut() };
     let mut spans = std::mem::take(&mut entry.spans);
-    if spans.capacity() > CACHED_SPANS {
-      spans = Vec::new();
+    spans.clear();
+    // Cache only bounded span storage; an oversized allocation is released.
+    slot.spans = if spans.capacity() > CACHED_SPANS {
+      Vec::new()
     } else {
-      spans.clear();
-    }
-    slot.spans = spans;
+      spans
+    };
     slot.live = false;
     slot.quarantined = quarantine;
     // Only layout storage survives: release every request/response lease immediately.

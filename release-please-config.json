@@ -46,6 +46,26 @@
           "type": "toml",
           "path": "tests/embedder/Cargo.lock",
           "jsonpath": "$.package[?(@.name.value==\"bemo-ffi\")].version"
+        },
+        {
+          "type": "xml",
+          "path": "examples/ktor/pom.xml",
+          "xpath": "//*[local-name()='properties']/*[local-name()='bemo.version']"
+        },
+        {
+          "type": "xml",
+          "path": "examples/micronaut/pom.xml",
+          "xpath": "//*[local-name()='properties']/*[local-name()='bemo.version']"
+        },
+        {
+          "type": "xml",
+          "path": "examples/quickstart/pom.xml",
+          "xpath": "//*[local-name()='properties']/*[local-name()='bemo.version']"
+        },
+        {
+          "type": "xml",
+          "path": "examples/spring-boot/pom.xml",
+          "xpath": "//*[local-name()='properties']/*[local-name()='bemo.version']"
         }
       ]
     }

@@ -80,7 +80,7 @@ CPU selection. Record that distinction when interpreting results.
 
 `check.bench.yml` is called by the reusable `on.verify.yml` flow for PRs, main
 pushes, scheduled checks, and manual dispatch.
-It follows Bali's and Komodo's split between CPU simulation and wall time.
+It follows the usual split between CPU simulation and wall time.
 Benchmark execution participates in the same Ready gate as correctness checks.
 Main push runs retain baselines; superseded PR runs may be cancelled.
 
@@ -200,7 +200,7 @@ transport changed. The generic command integration times the complete macro
 process, including JVM startup and warmup; warmed RPS is a separate JSON metric.
 Do not label its wall-time number as steady-state requests/sec. The Rust TLS
 integration measures benchmark regions directly. Dedicated runner jobs never
-execute fork PR code. The variable is intentionally required, as in Komodo,
+execute fork PR code. The variable is intentionally required
 to avoid jobs queuing forever against a runner label that is not provisioned.
 CodSpeed uses the existing v5.2.1 action/runner convention and OIDC authentication;
 the repository must be connected in CodSpeed for uploaded comparisons to appear.

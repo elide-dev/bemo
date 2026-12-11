@@ -9,23 +9,23 @@ license = "Apache-2.0"
 repository = "https://github.com/elide-dev/bemo"
 
 [workspace.dependencies]
-# Upstream PR #555 fixes stable state teardown UB; direct pin travels to Cargo consumers.
-zlib-rs = { version = "=0.6.7", git = "https://github.com/jlucaso1/zlib-rs.git", rev = "cedb23f2a9329d0bc81d0c8068d74d2b16a24dd6", default-features = false, features = ["std"] }
-flate2 = { version = "=1.1.10", default-features = false, features = ["rust_backend"] }
-crc32fast = "=1.5.3"
+# 0.6.9 carries upstream PR #555 (stable state teardown UB); the fork pin is retired.
+zlib-rs = { version = "=0.6.9", default-features = false, features = ["std"] }
+flate2 = { version = "=1.1.11", default-features = false, features = ["rust_backend"] }
+crc32fast = "=1.5.6"
 bemo = { path = "crates/bemo", version = "0.5.0", default-features = false }
 
 compio-buf = { version = "=0.8.3", git = "https://github.com/elide-tools/compio.git", rev = "029af1602c7701dd4fc607c9c857a26144153b14" }
 compio-driver = { version = "=0.12.5", features = ["polling"], git = "https://github.com/elide-tools/compio.git", rev = "029af1602c7701dd4fc607c9c857a26144153b14" }
 nohash-hasher = { version = "0.2.0" }
-ntex-httparse = { version = "=2.2.0", git = "https://github.com/elide-tools/ntex-httparse", rev = "104a6749f9b8c973e99e9f84cfd2adcfdef96bbf" }
-h2 = { version = "0.4.19" }
+ntex-httparse = { version = "=2.4.2", git = "https://github.com/elide-tools/ntex-httparse", rev = "a5abe845043849ca64c058322d4381110cf23d06" }
+h2 = { version = "0.4.21" }
 http = { version = "1" }
 bytes = { version = "1" }
 tokio = { version = "1", default-features = false, features = ["net", "io-util", "macros", "rt", "sync", "time"] }
 socket2 = { version = "0.6", features = ["all"] }
 libc = { version = "0" }
-rustls = { version = "=0.23.46", default-features = false }
+rustls = { version = "=0.23.48", default-features = false }
 aws-lc-rs = { version = "=1.19.0", default-features = false }
 libmimalloc-sys = { version = "=0.1.49" }
 
