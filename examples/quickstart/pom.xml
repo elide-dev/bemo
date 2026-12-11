@@ -9,7 +9,7 @@
   <properties>
     <maven.compiler.release>22</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <bemo.version>0.3.0</bemo.version>
+    <bemo.version>0.5.0</bemo.version>
     <bemo.classifier>linux-x86_64-gnu</bemo.classifier>
   </properties>
   <dependencies>

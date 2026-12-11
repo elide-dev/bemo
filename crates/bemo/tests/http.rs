@@ -2969,7 +2969,7 @@ fn native_h2_multiplexes_responses_over_verified_tls() {
     peer.set_nonblocking(true).unwrap();
     let client = rustls::ClientConnection::new(Arc::new(config), ServerName::try_from("localhost").unwrap()).unwrap();
     let io = H2TlsIo(rustls::StreamOwned::new(client, peer));
-    let mut handshake = Box::pin(h2::client::Builder::new().handshake::<_, bytes::Bytes>(io));
+    let mut handshake = std::pin::pin!(h2::client::Builder::new().handshake::<_, bytes::Bytes>(io));
     let mut cx = Context::from_waker(Waker::noop());
     let deadline = Instant::now() + Duration::from_secs(10);
     let (mut sender, connection) = loop {
@@ -2991,7 +2991,7 @@ fn native_h2_multiplexes_responses_over_verified_tls() {
     let mut bodies: [Option<h2::RecvStream>; 2] = [None, None];
     let mut result = [Vec::new(), Vec::new()];
     let mut ended = [false; 2];
-    let mut connection = Box::pin(connection);
+    let mut connection = std::pin::pin!(connection);
     let mut closed = false;
     while !closed || !ended.iter().all(|end| *end) {
       if !closed && let Poll::Ready(result) = connection.as_mut().poll(&mut cx) {
@@ -3978,7 +3978,7 @@ fn native_h2_streams_request_bodies_and_rejects_unsupported_expectations_nativel
     peer.set_nonblocking(true).unwrap();
     let client = rustls::ClientConnection::new(Arc::new(config), ServerName::try_from("localhost").unwrap()).unwrap();
     let io = H2TlsIo(rustls::StreamOwned::new(client, peer));
-    let mut handshake = Box::pin(h2::client::Builder::new().handshake::<_, bytes::Bytes>(io));
+    let mut handshake = std::pin::pin!(h2::client::Builder::new().handshake::<_, bytes::Bytes>(io));
     let mut cx = Context::from_waker(Waker::noop());
     let deadline = Instant::now() + Duration::from_secs(10);
     let (mut sender, connection) = loop {
@@ -4006,7 +4006,7 @@ fn native_h2_streams_request_bodies_and_rejects_unsupported_expectations_nativel
     let mut bodies: [Option<h2::RecvStream>; 2] = [None, None];
     let mut result = [Vec::new(), Vec::new()];
     let mut ended = [false; 2];
-    let mut connection = Box::pin(connection);
+    let mut connection = std::pin::pin!(connection);
     let mut closed = false;
     while !closed || !ended.iter().all(|end| *end) {
       if !closed && let Poll::Ready(result) = connection.as_mut().poll(&mut cx) {
@@ -4147,7 +4147,7 @@ fn h2_client(
     peer.set_nonblocking(true).unwrap();
     let client = rustls::ClientConnection::new(Arc::new(config), ServerName::try_from("localhost").unwrap()).unwrap();
     let io = H2TlsIo(rustls::StreamOwned::new(client, peer));
-    let mut handshake = Box::pin(h2::client::Builder::new().handshake::<_, bytes::Bytes>(io));
+    let mut handshake = std::pin::pin!(h2::client::Builder::new().handshake::<_, bytes::Bytes>(io));
     let mut cx = Context::from_waker(Waker::noop());
     let deadline = Instant::now() + Duration::from_secs(10);
     let (mut sender, connection) = loop {
@@ -4171,7 +4171,7 @@ fn h2_client(
     let mut bodies: Vec<Option<(u16, h2::RecvStream)>> = paths.iter().map(|_| None).collect();
     let mut data: Vec<Vec<u8>> = paths.iter().map(|_| Vec::new()).collect();
     let mut replies: Vec<Option<H2Reply>> = paths.iter().map(|_| None).collect();
-    let mut connection = Box::pin(connection);
+    let mut connection = std::pin::pin!(connection);
     let mut closed = false;
     while !closed || replies.iter().any(Option::is_none) {
       if !closed && let Poll::Ready(result) = connection.as_mut().poll(&mut cx) {

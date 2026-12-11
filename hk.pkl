@@ -1,4 +1,4 @@
-amends "package://github.com/jdx/hk/releases/download/v1.55.0/hk@1.55.0#/Config.pkl"
+amends "package://github.com/jdx/hk/releases/download/v2.16.0/hk@2.16.0#/Config.pkl"
 
 // One step owns the shared build outputs. Check the whole project when any
 // build input changes, including compiler policy and generated ABI inputs.
