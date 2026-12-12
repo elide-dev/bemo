@@ -20,6 +20,19 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The 2026.12 native toolchain no longer fits beside the hosted macOS
+      # image's preinstalled SDKs; drop the ones this job never uses.
+      - name: Free disk space
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          df -h /
+          active="$(readlink -f "$(xcode-select -p)/../..")"
+          for xcode in /Applications/Xcode*.app; do
+            [ -L "$xcode" ] || [ "$(readlink -f "$xcode")" = "$active" ] || sudo rm -rf "$xcode"
+          done
+          sudo rm -rf "$HOME/Library/Android" /usr/local/share/dotnet "$HOME/.dotnet" "$HOME/.ghcup"
+          df -h /
       - uses: ./.github/actions/setup
       - name: Read native toolchain version
         id: native-version
