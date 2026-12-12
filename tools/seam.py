@@ -13,11 +13,23 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / 'build/seam'
 DESCRIPTOR = ROOT / 'seams/bemo.seam'
 JAVA = ROOT / 'packages/native-image/src/main/java/dev/elide/bemo/svm/generated/BemoNatives.java'
+# Myna emits the bindings' C context beside them; it embeds the generated seam.h.
+GENERATED_JAVA = (JAVA, JAVA.with_name('BemoNativesDirectives.java'))
 CANONICAL_TARGET = 'aarch64-apple-darwin'
 
 
 def run(*args, **kwargs):
   subprocess.run(list(map(str, args)), check=True, cwd=ROOT, **kwargs)
+
+
+def myna_git(checkout, *args, output=False):
+  """Run git in the Myna checkout, never in a repository a git hook selected through the environment."""
+  local = subprocess.check_output(['git', 'rev-parse', '--local-env-vars'], text=True).split()
+  env = {key: value for key, value in os.environ.items() if key not in local}
+  command = ['git', '-C', str(checkout), *map(str, args)]
+  if output:
+    return subprocess.check_output(command, text=True, env=env)
+  subprocess.run(command, check=True, cwd=ROOT, env=env)
 
 
 def target_triple():
@@ -183,8 +195,7 @@ def verify_layouts(directory):
 
 
 def generator_sources(checkout):
-  tracked = subprocess.check_output(['git', '-C', str(checkout), 'ls-files',
-                                    'src/main/java/dev/elide/myna'], text=True).splitlines()
+  tracked = myna_git(checkout, 'ls-files', 'src/main/java/dev/elide/myna', output=True).splitlines()
   # Compile only git-tracked sources. Untracked files must not alter output
   # while provenance reports the pinned clean revision.
   return sorted(checkout / path for path in tracked
@@ -196,16 +207,16 @@ def generator():
   pins = json.loads((ROOT / 'tools/versions.json').read_text())['myna']
   checkout = Path(os.environ.get('MYNA_HOME', ROOT / 'build/tools/myna')).resolve()
   if not checkout.exists():
-    run('git', 'clone', pins['repository'], checkout)
-    run('git', '-C', checkout, 'checkout', '--detach', pins['revision'])
-  revision = subprocess.check_output(['git', '-C', str(checkout), 'rev-parse', 'HEAD'], text=True).strip()
-  if subprocess.check_output(['git', '-C', str(checkout), 'status', '--porcelain', '--untracked-files=no'], text=True).strip():
+    myna_git(ROOT, 'clone', pins['repository'], checkout)
+    myna_git(checkout, 'checkout', '--detach', pins['revision'])
+  revision = myna_git(checkout, 'rev-parse', 'HEAD', output=True).strip()
+  if myna_git(checkout, 'status', '--porcelain', '--untracked-files=no', output=True).strip():
     raise RuntimeError('myna tracked sources must be clean for reproducible generation')
   if revision != pins['revision']:
     if 'MYNA_HOME' in os.environ:
       raise RuntimeError('myna revision differs from tools/versions.json; refresh the pin and regenerate')
-    run('git', '-C', checkout, 'fetch', 'origin', pins['revision'])
-    run('git', '-C', checkout, 'checkout', '--detach', pins['revision'])
+    myna_git(checkout, 'fetch', 'origin', pins['revision'])
+    myna_git(checkout, 'checkout', '--detach', pins['revision'])
     revision = pins['revision']
   directory = ROOT / 'build/tools/myna-classes' / revision
   if not (directory / '.compiled-tracked').exists():
@@ -232,22 +243,27 @@ def generate(check=False, target=None):
     destination.mkdir(parents=True, exist_ok=True)
     verify_layouts(destination)
     run(*cli, 'generate', DESCRIPTOR, '--out', destination, '--target', triple)
-  source = (output(CANONICAL_TARGET) / 'BemoNatives.java').read_text()
   from build import VERSIONS, deps, jar_dependency
   # Standalone generation and bitcode packaging can run before jvm() installs dependencies.
   deps()
   formatter = jar_dependency('com.google.googlejavaformat', 'google-java-format', VERSIONS['java_format'], 'all-deps')
+  expected = {}
   with tempfile.TemporaryDirectory(prefix='bemo-seam-') as tmp:
-    file = Path(tmp) / 'BemoNatives.java'
-    file.write_text(source)
-    run(os.environ.get('ELIDE', 'elide'), 'java', '--', '-jar', formatter, '--replace', file)
-    expected = file.read_text()
+    files = []
+    for java in GENERATED_JAVA:
+      file = Path(tmp) / java.name
+      file.write_text((output(CANONICAL_TARGET) / java.name).read_text())
+      files.append(file)
+    run(os.environ.get('ELIDE', 'elide'), 'java', '--', '-jar', formatter, '--replace', *files)
+    for java, file in zip(GENERATED_JAVA, files):
+      expected[java] = file.read_text()
   if check:
-    if not JAVA.exists() or JAVA.read_text() != expected:
+    if any(not java.exists() or java.read_text() != text for java, text in expected.items()):
       raise RuntimeError('Generated Java is stale; run make generate-seam')
   else:
-    JAVA.parent.mkdir(parents=True, exist_ok=True)
-    JAVA.write_text(expected)
+    for java, text in expected.items():
+      java.parent.mkdir(parents=True, exist_ok=True)
+      java.write_text(text)
   return output(target)
 
 

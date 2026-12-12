@@ -1,5 +1,5 @@
 name: Setup Cargo tools
-description: Install pinned measurement tools from tools/versions.json
+description: Install pinned measurement tools from tools/versions.json with cargo-binstall
 inputs:
   tools:
     description: Comma-separated tool keys (nextest, llvm_cov, codspeed, fuzz)
@@ -7,17 +7,46 @@ inputs:
 runs:
   using: composite
   steps:
-    - id: versions
+    - name: Install cargo-binstall
+      shell: bash
+      env:
+        BINSTALL_VERSION: 1.30.0
+      run: |
+        python3 - <<'PY'
+        import hashlib, io, os, pathlib, platform, tarfile, urllib.request, zipfile
+        assets = {
+          ('Linux', 'X64'): ('x86_64-unknown-linux-musl.tgz', '228d7123924318c2c1d86dbdac773660d8234e2c3de72f3f364de470b1f79467'),
+          ('macOS', 'ARM64'): ('aarch64-apple-darwin.zip', '8314c340c0fa8c14e86cc3f7201dbb06b6be9a6a734a40b1dbf0e2f8260594c4'),
+          ('Windows', 'X64'): ('x86_64-pc-windows-msvc.zip', '3e70541bcd136ad02c9391e87d385c475ada606940e86c49761ec00c6e7cfe4b'),
+        }
+        asset, digest = assets[(os.environ['RUNNER_OS'], os.environ['RUNNER_ARCH'])]
+        version = os.environ['BINSTALL_VERSION']
+        url = f'https://github.com/cargo-bins/cargo-binstall/releases/download/v{version}/cargo-binstall-{asset}'
+        data = urllib.request.urlopen(url, timeout=60).read()
+        if hashlib.sha256(data).hexdigest() != digest:
+          raise SystemExit('cargo-binstall checksum mismatch: ' + asset)
+        home = pathlib.Path(os.environ.get('CARGO_HOME') or pathlib.Path.home() / '.cargo') / 'bin'
+        home.mkdir(parents=True, exist_ok=True)
+        if asset.endswith('.zip'):
+          name = 'cargo-binstall.exe' if os.environ['RUNNER_OS'] == 'Windows' else 'cargo-binstall'
+          (home / name).write_bytes(zipfile.ZipFile(io.BytesIO(data)).read(name))
+        else:
+          archive = tarfile.open(fileobj=io.BytesIO(data))
+          (home / 'cargo-binstall').write_bytes(archive.extractfile('cargo-binstall').read())
+        (home / ('cargo-binstall.exe' if os.environ['RUNNER_OS'] == 'Windows' else 'cargo-binstall')).chmod(0o755)
+        PY
+    - name: Install Cargo tools
       shell: bash
       env:
         BEMO_CARGO_TOOLS: ${{ inputs.tools }}
+        GITHUB_TOKEN: ${{ github.token }}
       run: |
-        python3 - <<'PY' >> "$GITHUB_OUTPUT"
-        import json, os
-        versions = json.load(open('tools/versions.json'))
-        names = {'nextest': 'cargo-nextest', 'llvm_cov': 'cargo-llvm-cov', 'codspeed': 'cargo-codspeed', 'fuzz': 'cargo-fuzz'}
-        print('tools=' + ','.join(names[key] + '@' + versions[key] for key in os.environ['BEMO_CARGO_TOOLS'].split(',')))
-        PY
-    - uses: taiki-e/install-action@e407f7bafb71fd004bc5c2da3032e5470cbb6ef0 # v2
-      with:
-        tool: ${{ steps.versions.outputs.tools }}
+        set -euo pipefail
+        # One space-separated line without a newline, so Windows' CRLF stdout
+        # adds nothing; macOS ships bash 3.2, which has no mapfile.
+        crates="$(python3 -c 'import json, os, sys
+        versions = json.load(open("tools/versions.json"))
+        names = {"nextest": "cargo-nextest", "llvm_cov": "cargo-llvm-cov", "codspeed": "cargo-codspeed", "fuzz": "cargo-fuzz"}
+        sys.stdout.write(" ".join(names[k] + "@" + versions[k] for k in os.environ["BEMO_CARGO_TOOLS"].split(",")))')"
+        # shellcheck disable=SC2086 # crate specs contain no spaces
+        cargo binstall --no-confirm --locked $crates

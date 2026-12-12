@@ -37,12 +37,13 @@ class SeamTest(unittest.TestCase):
   def test_untracked_sources_do_not_enter_pinned_build(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)
-      subprocess.run(['git', 'init', '-q', root], check=True)
+      # Git hooks export repository variables; the fixture must not touch the enclosing repository.
+      seam.myna_git(root.parent, 'init', '-q', root)
       sources = root / 'src/main/java/dev/elide/myna'
       sources.mkdir(parents=True)
       tracked = sources / 'Tracked.java'
       tracked.write_text('class Tracked {}')
-      subprocess.run(['git', '-C', root, 'add', tracked], check=True)
+      seam.myna_git(root, 'add', tracked)
       (sources / 'Injected.java').write_text('class Injected {}')
       self.assertEqual(seam.generator_sources(root), [tracked])
 

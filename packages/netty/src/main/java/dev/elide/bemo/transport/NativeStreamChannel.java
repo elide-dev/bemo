@@ -41,6 +41,9 @@ abstract class NativeStreamChannel extends NativeChannel implements DuplexChanne
   private final NativeIoHandler.Completion immediateRead = new NativeIoHandler.Completion();
   private long send;
   private boolean writeDeferred;
+  // Promise listeners notified while a completion advances the outbound buffer may flush
+  // (SslHandler resumes wrapping this way); defer that write until the buffer is consistent.
+  private boolean advancingWritten;
   private long stagedWrite;
   private int sentLength;
   private final long[] sendRegions = new long[64 * 3];
@@ -426,7 +429,12 @@ abstract class NativeStreamChannel extends NativeChannel implements DuplexChanne
           throw NativeTransportException.operation("send", event.result);
         ChannelOutboundBuffer outbound = unsafe().outboundBuffer();
         if (outbound != null) {
-          advanceWritten(outbound, event.result);
+          advancingWritten = true;
+          try {
+            advanceWritten(outbound, event.result);
+          } finally {
+            advancingWritten = false;
+          }
           ((NativeUnsafe) unsafe()).resumeWrites();
         }
       }
@@ -468,7 +476,7 @@ abstract class NativeStreamChannel extends NativeChannel implements DuplexChanne
   @Override
   protected void doWrite(ChannelOutboundBuffer outbound) {
     // Connect listeners may flush before TLS starts; leave those writes queued for TLS.
-    if (send != 0 || (tlsContext != null && tls == null)) return;
+    if (send != 0 || advancingWritten || (tlsContext != null && tls == null)) return;
     ioStarted = true;
     if (tls != null) {
       tls.pump();

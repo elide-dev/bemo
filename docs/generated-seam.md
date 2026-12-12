@@ -20,10 +20,10 @@ make test
 make test-native-image
 ```
 
-The build pins Myna 0.8.0 and Elide 1.6.2 in `tools/versions.json`.
+The build pins Myna 0.25.0 and Elide 1.6.4 in `tools/versions.json`.
 `make test-native-image` provisions the checksummed GraalVM
-`25.5.5-elide.24` distribution matching the SDK dependencies. The SDK artifacts
-come from `https://maven.elide.dev/gvm-elide/25.5.5-elide.24`; Native Image
+`25.6.0-elide.11` distribution matching the SDK dependencies. The SDK artifacts
+come from `https://maven.elide.dev/gvm-elide/25.6.0-elide.11`; Native Image
 consumers must configure this Maven repository. API and FFM artifacts remain
 independent of GraalVM.
 It compiles only the dependency-free generator CLI’s tracked sources through
@@ -31,6 +31,15 @@ Elide, then checks the
 committed `BemoNatives.java` against fresh generation. C signatures, Rust export
 signatures, callback function-pointer types, and record layouts must agree.
 The generated Java source is included in the ordinary sources JAR.
+
+Myna also emits `BemoNativesDirectives`, the bindings' C context. It embeds
+the generated `seam.h` after Bemo's own headers, and `BemoNatives` declares a
+`@CConstant` on that header's fingerprint macro, so an image build that mixes
+generations fails in the C query. Records such as `elide_transport_buffer_view_t`
+are generated `@CStruct` interfaces with size, alignment, and offset assertions;
+the adapters use them rather than hand-written structs. Read-only callback
+arguments are declared `access=read` so `seam.h` matches the public headers'
+`const` pointers. Myna's FFM, Feature, and constants outputs are not shipped.
 
 For development, set `MYNA_HOME` to a clean checkout at the recorded revision.
 When updating the generator, fast-forward that checkout, review the changed
@@ -44,6 +53,9 @@ it is not the target fingerprint of an extracted library. All currently
 supported seam targets have the same scalar widths and record layouts.
 Native classifiers carry the actual target's `seam.json`, `seam.abi`, and
 `seam.ll`. This keeps common Java JARs identical across platform builds.
+Since Myna 0.25 (descriptor schema 3), `seam.json` names no triple; it records
+only `targetAbi` (data model and byte order), and the classifier's
+`manifest.json` names the target.
 
 ## Binding ABI 2 call audit
 
@@ -104,8 +116,8 @@ Use compatible LLVM tools for building, application, and final linkage.
 on `PATH` (for example, Homebrew's separately installed LLD).
 The build requires matching LLVM majors between Rust and the native toolchain,
 and exact pinned versions for Clang, LLD, and LLVM helper libraries. Package CI
-uses the commit-pinned `elide-dev/toolchain/action` with release `2026.11.1`
-(LLVM 23.1.4). The action verifies bundle checksums and supplies target compiler,
+uses the commit-pinned `elide-dev/toolchain/action` with release `2026.12.2`
+(LLVM 23.1.6). The action verifies bundle checksums and supplies target compiler,
 linker, and SDK settings. Its native library archives also carry ThinLTO
 bitcode. `tools/setup_llvm.py` can provision the same release locally using
 the SHA-256 digests in `tools/versions.json`. Activate the bundle’s target

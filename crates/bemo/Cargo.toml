@@ -42,7 +42,7 @@ libmimalloc-sys = { workspace = true, optional = true, features = ["local_dynami
 
 [dev-dependencies]
 flate2 = { workspace = true }
-criterion = { package = "codspeed-criterion-compat", version = "=5.0.2", default-features = false, features = ["cargo_bench_support"] }
+criterion = { package = "codspeed-criterion-compat", version = "=6.1.0", default-features = false, features = ["cargo_bench_support"] }
 
 [[bench]]
 name = "buffers"

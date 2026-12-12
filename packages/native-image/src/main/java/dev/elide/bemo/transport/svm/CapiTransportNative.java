@@ -20,12 +20,9 @@ import org.graalvm.nativeimage.c.function.CEntryPointLiteral;
 import org.graalvm.nativeimage.c.function.CFunctionPointer;
 import org.graalvm.nativeimage.c.function.CLibrary;
 import org.graalvm.nativeimage.c.function.InvokeCFunctionPointer;
-import org.graalvm.nativeimage.c.struct.CField;
-import org.graalvm.nativeimage.c.struct.CStruct;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import org.graalvm.nativeimage.c.type.VoidPointer;
 import org.graalvm.word.Pointer;
-import org.graalvm.word.PointerBase;
 import org.graalvm.word.WordFactory;
 import org.jspecify.annotations.Nullable;
 
@@ -197,19 +194,7 @@ public final class CapiTransportNative implements TransportNative {
     }
   }
 
-  @CStruct("elide_transport_buffer_view_t")
-  interface View extends PointerBase {
-    @CField("address")
-    VoidPointer address();
-
-    @CField("capacity")
-    long capacity();
-
-    @CField("flags")
-    long flags();
-  }
-
-  private static int view(long buffer, View output) {
+  private static int view(long buffer, BemoNatives.elide_transport_buffer_view_t output) {
     return BemoNatives.elide_transport_buffer_view(buffer, output);
   }
 
@@ -438,23 +423,13 @@ public final class CapiTransportNative implements TransportNative {
     return socketReceiveNew0(workload, driver, socket, owner, capacity);
   }
 
-  @CStruct("elide_transport_receive_result_t")
-  interface ReceiveOutput extends PointerBase {
-    @CField("operation")
-    long operation();
-
-    @CField("buffer")
-    long buffer();
-
-    @CField("address")
-    VoidPointer address();
-
-    @CField("result")
-    long result();
-  }
-
   private static int socketReceiveNewResult0(
-      long workload, long driver, long socket, long owner, long capacity, ReceiveOutput output) {
+      long workload,
+      long driver,
+      long socket,
+      long owner,
+      long capacity,
+      BemoNatives.elide_transport_receive_result_t output) {
     return BemoNatives.elide_transport_socket_receive_new_result(
         workload, driver, socket, owner, capacity, output);
   }
@@ -467,7 +442,8 @@ public final class CapiTransportNative implements TransportNative {
   @Override
   public ReceiveResult socketReceiveNewResult(
       long workload, long driver, long socket, long owner, long capacity) {
-    ReceiveOutput output = StackValue.get(ReceiveOutput.class);
+    BemoNatives.elide_transport_receive_result_t output =
+        StackValue.get(BemoNatives.elide_transport_receive_result_t.class);
     int status = socketReceiveNewResult0(workload, driver, socket, owner, capacity, output);
     if (status < 0)
       throw new IllegalStateException("Native receive allocation or admission failed");
@@ -705,7 +681,8 @@ public final class CapiTransportNative implements TransportNative {
 
   @Override
   public long bufferAddress(long buffer) {
-    View output = StackValue.get(View.class);
+    BemoNatives.elide_transport_buffer_view_t output =
+        StackValue.get(BemoNatives.elide_transport_buffer_view_t.class);
     if (view(buffer, output) != 0) return 0;
     return output.address().rawValue();
   }
@@ -1020,7 +997,8 @@ public final class CapiTransportNative implements TransportNative {
 
   @Override
   public ByteBuffer bufferView(long buffer) {
-    View output = StackValue.get(View.class);
+    BemoNatives.elide_transport_buffer_view_t output =
+        StackValue.get(BemoNatives.elide_transport_buffer_view_t.class);
     if (view(buffer, output) != 0)
       throw new IllegalArgumentException("Invalid native buffer handle");
     long capacity = output.capacity();
@@ -1032,7 +1010,8 @@ public final class CapiTransportNative implements TransportNative {
 
   @Override
   public int bufferCapacity(long buffer) {
-    View output = StackValue.get(View.class);
+    BemoNatives.elide_transport_buffer_view_t output =
+        StackValue.get(BemoNatives.elide_transport_buffer_view_t.class);
     if (view(buffer, output) != 0)
       throw new IllegalArgumentException("Invalid native buffer handle");
     long capacity = output.capacity();

@@ -531,12 +531,12 @@ end
 
 callback elide_transport_event_callback_t return=i32 java_type=dev.elide.bemo.transport.svm.CapiTransportNative.EventPointerCallback
   param context type=ptr<void>
-  param event type=ptr<void>
+  param event type=ptr<void> ownership=borrowed access=read
 end
 
 callback elide_transport_event_batch_callback_t return=i32 java_type=dev.elide.bemo.transport.svm.CapiTransportNative.PollCallback
   param context type=ptr<void>
-  param events type=ptr<void>
+  param events type=ptr<void> ownership=borrowed access=read
   param count type=u32
 end
 
