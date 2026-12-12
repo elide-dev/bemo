@@ -42,13 +42,11 @@ runs:
         GITHUB_TOKEN: ${{ github.token }}
       run: |
         set -euo pipefail
-        mapfile -t crates < <(python3 - <<'PY'
-        import json, os
-        versions = json.load(open('tools/versions.json'))
-        names = {'nextest': 'cargo-nextest', 'llvm_cov': 'cargo-llvm-cov', 'codspeed': 'cargo-codspeed', 'fuzz': 'cargo-fuzz'}
-        for key in os.environ['BEMO_CARGO_TOOLS'].split(','):
-          print(names[key] + '@' + versions[key])
-        PY
-        )
-        crates=("${crates[@]%$'\r'}")
-        cargo binstall --no-confirm --locked "${crates[@]}"
+        # One space-separated line without a newline, so Windows' CRLF stdout
+        # adds nothing; macOS ships bash 3.2, which has no mapfile.
+        crates="$(python3 -c 'import json, os, sys
+        versions = json.load(open("tools/versions.json"))
+        names = {"nextest": "cargo-nextest", "llvm_cov": "cargo-llvm-cov", "codspeed": "cargo-codspeed", "fuzz": "cargo-fuzz"}
+        sys.stdout.write(" ".join(names[k] + "@" + versions[k] for k in os.environ["BEMO_CARGO_TOOLS"].split(",")))')"
+        # shellcheck disable=SC2086 # crate specs contain no spaces
+        cargo binstall --no-confirm --locked $crates
