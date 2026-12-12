@@ -12,10 +12,16 @@ it in the manifest. Snapshot builds cannot publish a release.
 
 On main pushes, the full reusable verification flow runs first. Its hosted Linux
 and macOS package jobs test the staged artifacts and attest the exact platform
-ZIPs using `actions/attest`. The release job then creates or resumes a draft for
-that tested commit, downloads artifacts from the same workflow run, and verifies
+ZIPs using `actions/attest`. The release flow follows the other Elide libraries
+such as Myna: the shared Release Please workflow drafts the release, and its
+`release_created`, `tag_name` and `release_sha` outputs drive every later job.
+No job looks the draft up with a read-only token, because GitHub hides draft
+releases from one. The `stage` job requires the release commit to be this run's
+tested commit, downloads artifacts from the same workflow run, and verifies
 their provenance against the build workflow, main ref, source commit, and hosted
-runner identity. It never recompiles release assets.
+runner identity. It never recompiles release assets. The shared signer then signs
+them, `attach` uploads the downloads and signatures to the draft, and `publish`
+confirms the draft holds exactly those verified bytes before publishing it.
 
 After GitHub publication, two separate jobs publish the tested Maven artifacts.
 GitHub Packages verifies and merges the platform bundles from the same run;
@@ -26,14 +32,15 @@ Only the release job's selected version triggers Central; later development
 commits with the same version do not republish it. Snapshot main pushes publish
 only to GitHub Packages. See [Maven delivery](publishing.md).
 
-The release job outputs the selected version for both a new draft and a completed
-immutable release at the exact tested source revision. On retries it skips edits
-to published GitHub assets, allowing Central to recover independently. Central's
+The release flow outputs the version only after it publishes the GitHub release
+in this run. Release Please reports a new release once, so recover a failed
+release by re-running the failed jobs of the same workflow run, which keeps the
+Release Please outputs and this run's tested artifacts. Central's
 `deploy` operation verifies an existing public version instead of trying to
 replace it. Upload records retain the deployment UUID and per-artifact hashes
 for recovery after interrupted validation.
 
-The release environment scopes publication. The job signs every platform ZIP,
+The release environment scopes publication. The flow signs every platform ZIP,
 provenance bundle, and checksum list with the default Elide OpenPGP key and public Sigstore keyless signing. It
 verifies each signature before upload, checks uploaded asset digests, then
 publishes the draft last. Enabling repository release immutability freezes its
