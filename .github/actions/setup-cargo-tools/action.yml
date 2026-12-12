@@ -18,6 +18,6 @@ runs:
         names = {'nextest': 'cargo-nextest', 'llvm_cov': 'cargo-llvm-cov', 'codspeed': 'cargo-codspeed', 'fuzz': 'cargo-fuzz'}
         print('tools=' + ','.join(names[key] + '@' + versions[key] for key in os.environ['BEMO_CARGO_TOOLS'].split(',')))
         PY
-    - uses: taiki-e/install-action@e407f7bafb71fd004bc5c2da3032e5470cbb6ef0 # v2
+    - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
       with:
         tool: ${{ steps.versions.outputs.tools }}
