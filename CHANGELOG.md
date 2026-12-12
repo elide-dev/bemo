@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/elide-dev/bemo/compare/v0.5.0...v0.6.0) (2026-12-12)
+
+
+### Features
+
+* **deps:** move to GraalVM 25.6.0-elide.11, toolchain 2026.12.2, Myna 0.25.0 ([#106](https://github.com/elide-dev/bemo/issues/106)) ([8bb8667](https://github.com/elide-dev/bemo/commit/8bb86672d1ba198e8e04be55f938007544ea930d))
+
 ## [0.5.0](https://github.com/elide-dev/bemo/compare/v0.4.0...v0.5.0) (2026-11-05)
 
 
