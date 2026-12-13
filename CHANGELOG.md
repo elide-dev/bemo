@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.1](https://github.com/elide-dev/bemo/compare/v0.6.0...v0.6.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **alloc:** serialize tests that move the live allocation counter ([#112](https://github.com/elide-dev/bemo/issues/112)) ([bde1740](https://github.com/elide-dev/bemo/commit/bde1740ec42390374fc1fcf1a06d37f03156833e))
+* **release:** cut 0.6.1 after the withdrawn 0.6.0 draft ([#111](https://github.com/elide-dev/bemo/issues/111)) ([33dafb8](https://github.com/elide-dev/bemo/commit/33dafb89467d3d7293121ad0ec00af867718d572))
+* **release:** drive the release from release-please outputs, like Myna ([#109](https://github.com/elide-dev/bemo/issues/109)) ([710fb72](https://github.com/elide-dev/bemo/commit/710fb72ccb300d6209b83016fa3c8d0fdb84b228))
+
 ## [0.6.0](https://github.com/elide-dev/bemo/compare/v0.5.0...v0.6.0) (2026-12-12)
 
 
