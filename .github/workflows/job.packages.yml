@@ -23,9 +23,15 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.selection.outputs.publish == 'true'
         with:
-          pattern: release-*
+          # Name each platform: the shared signer's artifact also starts with release-.
+          name: release-ubuntu-24.04
           path: build/release-input
-          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.selection.outputs.publish == 'true'
+        with:
+          # Name each platform: the shared signer's artifact also starts with release-.
+          name: release-macos-15
+          path: build/release-input
       - name: Verify artifacts from this tested main revision
         if: steps.selection.outputs.publish == 'true'
         env:
