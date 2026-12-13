@@ -227,11 +227,36 @@ class PackagePublishingTest(unittest.TestCase):
       output = Path(directory) / "output"
       with patch.object(packages.build, "VERSION", "0.2.0"), \
            patch.object(packages.release, "release_tag", return_value="v0.2.0"), \
-           patch.object(packages.release, "gh", return_value='{"object":{"type":"commit","sha":"released"}}'), \
+           patch.object(packages.release, "gh", return_value='[{"ref":"refs/tags/v0.2.0","object":{"type":"commit","sha":"released"}}]'), \
            patch.dict(os.environ, {"GITHUB_REPOSITORY": "elide-dev/bemo", "GITHUB_SHA": "later",
                                    "GITHUB_OUTPUT": str(output)}):
         packages.select()
       self.assertEqual(output.read_text(), "publish=false\n")
+
+  def test_untagged_or_prefix_only_release_version_is_not_published(self):
+    for refs in ("[]", '[{"ref":"refs/tags/v0.2.0-rc","object":{"type":"commit","sha":"tested"}}]'):
+      with self.subTest(refs=refs), tempfile.TemporaryDirectory() as directory:
+        output = Path(directory) / "output"
+        with patch.object(packages.build, "VERSION", "0.2.0"), \
+             patch.object(packages.release, "release_tag", return_value="v0.2.0"), \
+             patch.object(packages.release, "gh", return_value=refs), \
+             patch.dict(os.environ, {"GITHUB_REPOSITORY": "elide-dev/bemo", "GITHUB_SHA": "tested",
+                                     "GITHUB_OUTPUT": str(output)}):
+          packages.select()
+        self.assertEqual(output.read_text(), "publish=false\n")
+
+  def test_tagged_release_revision_is_published(self):
+    with tempfile.TemporaryDirectory() as directory:
+      output = Path(directory) / "output"
+      with patch.object(packages.build, "VERSION", "0.2.0"), \
+           patch.object(packages.release, "release_tag", return_value="v0.2.0"), \
+           patch.object(packages.release, "gh", side_effect=[
+               '[{"ref":"refs/tags/v0.2.0","object":{"type":"tag","sha":"annotated"}}]',
+               '{"object":{"type":"commit","sha":"tested"}}']), \
+           patch.dict(os.environ, {"GITHUB_REPOSITORY": "elide-dev/bemo", "GITHUB_SHA": "tested",
+                                   "GITHUB_OUTPUT": str(output)}):
+        packages.select()
+      self.assertEqual(output.read_text(), "publish=true\n")
 
 
 if __name__ == "__main__":
