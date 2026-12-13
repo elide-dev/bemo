@@ -54,8 +54,17 @@ pub fn live() -> u64 {
 mod tests {
   use super::*;
 
+  /// Serializes the tests that move the process-wide [`LIVE`] counter, so frees in one test
+  /// cannot hide another test's allocation from [`live`].
+  static ACCOUNTING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+  fn accounting() -> std::sync::MutexGuard<'static, ()> {
+    ACCOUNTING.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+  }
+
   #[test]
   fn allocations_are_aligned_writable_and_accounted() {
+    let _accounting = accounting();
     let before = live();
     let pointer = allocate(4096);
     assert!(!pointer.is_null());
@@ -64,7 +73,7 @@ mod tests {
     unsafe { pointer.write_bytes(0xa5, 4096) };
     // SAFETY: The final byte is inside the allocation and was initialized above.
     assert_eq!(unsafe { pointer.add(4095).read() }, 0xa5);
-    assert!(live() >= before + 4096);
+    assert_eq!(live(), before + 4096);
     // SAFETY: Freed once with its allocation size.
     unsafe { free(pointer, 4096) };
   }
@@ -77,6 +86,7 @@ mod tests {
   /// not regressed.
   #[test]
   fn every_size_class_returns_16_aligned_storage() {
+    let _accounting = accounting();
     for size in 1usize..=64 {
       let mut held: Vec<*mut u8> = Vec::with_capacity(32);
       for _ in 0..32 {
