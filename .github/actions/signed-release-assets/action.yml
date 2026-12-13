@@ -1,0 +1,35 @@
+name: Signed release assets
+description: >-
+  Download this run's qualified assets and their shared-signer signatures into
+  build/release-assets, verifying every Sigstore bundle for this repository and
+  revision first.
+inputs:
+  signatures:
+    description: Artifact name the shared signer returned
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: qualified-assets
+        path: build/release-assets
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: ${{ inputs.signatures }}
+        path: signed
+    - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      with:
+        cosign-release: v3.1.6
+    - name: Verify each signature bundle for this repository and revision
+      shell: bash
+      run: |
+        set -euo pipefail
+        for asset in build/release-assets/*; do
+          cosign verify-blob "$asset" --bundle "signed/signatures/${asset##*/}.sigstore.json" \
+            --certificate-identity https://github.com/elide-dev/build-infra/.github/workflows/sign-release-assets.yml@b92090c2407487ab5571c1bf8a6e4993fa4efb12 \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-github-workflow-repository "$GITHUB_REPOSITORY" \
+            --certificate-github-workflow-sha "$GITHUB_SHA"
+        done
+        cp signed/signatures/* signed/release-key.asc build/release-assets/

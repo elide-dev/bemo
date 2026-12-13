@@ -28,32 +28,19 @@ def release_tag():
 
 def find_release(repo, tag):
   # The by-tag endpoint only returns published releases. Listing also includes
-  # drafts and distinguishes an absent release from API/authentication failures.
+  # drafts, but only for a token with Contents write: GitHub hides drafts from a
+  # read-only token, so only the attach and publish jobs may look them up.
   releases = json.loads(gh("api", "--paginate", "--slurp", f"repos/{repo}/releases"))
   return next((r for page in releases for r in page if r["tag_name"] == tag), None)
 
 
-def select():
-  tag = release_tag()
-  if tag is None:
-    return
-  repo = os.environ["GITHUB_REPOSITORY"]
-  draft = find_release(repo, tag)
-  if draft is None:
-    return
-  ref = json.loads(gh("api", f"repos/{repo}/git/ref/tags/{tag}"))["object"]
-  while ref["type"] == "tag":
-    ref = json.loads(gh("api", f"repos/{repo}/git/tags/{ref['sha']}"))["object"]
-  if ref["type"] != "commit" or ref["sha"] != os.environ["GITHUB_SHA"]:
-    if draft["draft"]:
-      raise RuntimeError("Draft tag does not identify this run's tested commit")
-    return
-  if not draft["draft"] and draft.get("immutable") is not True:
-    raise RuntimeError("Published release is not immutable")
-  with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-    if draft["draft"]:
-      output.write(f"tag={tag}\n")
-    output.write(f"version={version()}\n")
+def check():
+  """Bind Release Please's new release to this run's tested source revision."""
+  tag, sha = os.environ["RELEASE_TAG"], os.environ["RELEASE_SHA"]
+  if tag != release_tag():
+    raise RuntimeError("Release tag and source version disagree")
+  if sha != os.environ["GITHUB_SHA"]:
+    raise RuntimeError("Release commit is not this run's tested commit")
 
 
 def expected_assets(value):
@@ -83,38 +70,56 @@ def stage():
   (destination / "SHA256SUMS").write_text(checksums)
 
 
-def publish():
+def signed_assets():
+  payload = expected_assets(version()) | {"SHA256SUMS"}
+  return payload | {name + suffix for name in payload for suffix in (".sigstore.json", ".asc")} | {"release-key.asc"}
+
+
+def draft_release():
+  """Return the local signed assets, the repository and the draft to change."""
   repo, tag = os.environ["GITHUB_REPOSITORY"], os.environ["RELEASE_TAG"]
   if tag != release_tag():
     raise RuntimeError("Release tag and source version disagree")
   destination = ROOT / "build/release-assets"
-  payload = expected_assets(version()) | {"SHA256SUMS"}
-  expected = payload | {name + suffix for name in payload for suffix in (".sigstore.json", ".asc")} | {"release-key.asc"}
-  if {p.name for p in destination.iterdir()} != expected:
+  if {p.name for p in destination.iterdir()} != signed_assets():
     raise RuntimeError("Incomplete signed release asset set")
   release = find_release(repo, tag)
   if release is None or not release["draft"]:
     raise RuntimeError("Refusing to change a published release")
-  endpoint = f"repos/{repo}/releases/{release['id']}"
-  # Remove obsolete assets only from the draft on a retry. Published releases
-  # are never modified. Verify uploaded digests before freezing the release.
-  for asset in release["assets"]:
-    if asset["name"] not in expected:
-      gh("release", "delete-asset", tag, asset["name"], "--yes", "--repo", repo)
-  gh("release", "upload", tag, *map(str, sorted(destination.iterdir())), "--clobber", "--repo", repo)
-  release = json.loads(gh("api", endpoint))
+  return destination, repo, release
+
+
+def verify_remote(destination, repo, release):
+  """Require the draft to hold exactly the local verified bytes."""
+  release = json.loads(gh("api", f"repos/{repo}/releases/{release['id']}"))
   digests = {a["name"]: a["digest"] for a in release["assets"]}
-  for name in expected:
+  for name in signed_assets():
     if digests.get(name) != "sha256:" + hashlib.sha256((destination / name).read_bytes()).hexdigest():
       raise RuntimeError(f"Uploaded asset digest mismatch: {name}")
-  if set(digests) != expected:
+  if set(digests) != signed_assets():
     raise RuntimeError("Unexpected remote release assets")
-  gh("release", "edit", tag, "--draft=false", "--repo", repo)
-  if json.loads(gh("api", endpoint)).get("immutable") is not True:
+
+
+def attach():
+  destination, repo, release = draft_release()
+  # Only a draft is changed: drop obsolete assets from an earlier attempt,
+  # replace the rest, and confirm the uploaded digests.
+  for asset in release["assets"]:
+    if asset["name"] not in signed_assets():
+      gh("release", "delete-asset", release["tag_name"], asset["name"], "--yes", "--repo", repo)
+  gh("release", "upload", release["tag_name"], *map(str, sorted(destination.iterdir())), "--clobber", "--repo", repo)
+  verify_remote(destination, repo, release)
+
+
+def publish():
+  destination, repo, release = draft_release()
+  verify_remote(destination, repo, release)
+  gh("release", "edit", release["tag_name"], "--draft=false", "--repo", repo)
+  if json.loads(gh("api", f"repos/{repo}/releases/{release['id']}")).get("immutable") is not True:
     raise RuntimeError("Published release is not immutable")
 
 
 if __name__ == "__main__":
   parser = argparse.ArgumentParser(description=__doc__)
-  parser.add_argument("task", choices=("select", "stage", "publish"))
+  parser.add_argument("task", choices=("check", "stage", "attach", "publish"))
   globals()[parser.parse_args().task]()
