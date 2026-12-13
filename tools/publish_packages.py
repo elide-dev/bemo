@@ -162,11 +162,13 @@ def select():
     tag = release.release_tag()
     if tag is None:
       raise RuntimeError("Unsupported Maven release version")
-    ref = release.gh("api", f"repos/{os.environ['GITHUB_REPOSITORY']}/git/ref/tags/{tag}")
-    obj = json.loads(ref)["object"]
-    while obj["type"] == "tag":
+    # matching-refs returns an empty list, not a 404, before the version is
+    # tagged, such as on main between a withdrawn draft and its replacement.
+    refs = json.loads(release.gh("api", f"repos/{os.environ['GITHUB_REPOSITORY']}/git/matching-refs/tags/{tag}"))
+    obj = next((r["object"] for r in refs if r["ref"] == f"refs/tags/{tag}"), None)
+    while obj is not None and obj["type"] == "tag":
       obj = json.loads(release.gh("api", f"repos/{os.environ['GITHUB_REPOSITORY']}/git/tags/{obj['sha']}"))["object"]
-    selected = obj["type"] == "commit" and obj["sha"] == os.environ["GITHUB_SHA"]
+    selected = obj is not None and obj["type"] == "commit" and obj["sha"] == os.environ["GITHUB_SHA"]
   with open(os.environ["GITHUB_OUTPUT"], "a") as output:
     output.write(f"publish={'true' if selected else 'false'}\n")
 
