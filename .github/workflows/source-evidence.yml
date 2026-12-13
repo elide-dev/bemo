@@ -1,0 +1,27 @@
+name: Source evidence
+"on":
+  workflow_dispatch:
+    inputs:
+      verify:
+        description: Verify existing signed Source L4 evidence after inspecting the rules
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.event_name == 'workflow_dispatch' || vars.SLSA_SOURCE_ISSUANCE == 'true'
+    uses: elide-dev/build-infra/.github/workflows/check-source.yml@5e12a7be74dc6bdd4182b30881feb49be2ac2abe
+  issue:
+    needs: inspect
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+      id-token: write
+    uses: elide-dev/build-infra/.github/workflows/issue-source.yml@5e12a7be74dc6bdd4182b30881feb49be2ac2abe
+  verify:
+    needs: inspect
+    if: github.event_name == 'workflow_dispatch' && inputs.verify
+    uses: elide-dev/build-infra/.github/workflows/verify-source.yml@5e12a7be74dc6bdd4182b30881feb49be2ac2abe
