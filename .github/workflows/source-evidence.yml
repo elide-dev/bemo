@@ -13,15 +13,15 @@ permissions:
 jobs:
   inspect:
     if: github.event_name == 'workflow_dispatch' || vars.SLSA_SOURCE_ISSUANCE == 'true'
-    uses: elide-dev/build-infra/.github/workflows/check-source.yml@5e12a7be74dc6bdd4182b30881feb49be2ac2abe
+    uses: elide-dev/build-infra/.github/workflows/check-source.yml@3eecad655ae4ed7841addfad8de7d11e1fbf33eb
   issue:
     needs: inspect
     if: github.event_name == 'push'
     permissions:
       contents: write
       id-token: write
-    uses: elide-dev/build-infra/.github/workflows/issue-source.yml@5e12a7be74dc6bdd4182b30881feb49be2ac2abe
+    uses: elide-dev/build-infra/.github/workflows/issue-source.yml@3eecad655ae4ed7841addfad8de7d11e1fbf33eb
   verify:
     needs: inspect
     if: github.event_name == 'workflow_dispatch' && inputs.verify
-    uses: elide-dev/build-infra/.github/workflows/verify-source.yml@5e12a7be74dc6bdd4182b30881feb49be2ac2abe
+    uses: elide-dev/build-infra/.github/workflows/verify-source.yml@3eecad655ae4ed7841addfad8de7d11e1fbf33eb
