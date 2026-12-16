@@ -13,7 +13,7 @@ def archive(name, data):
 class BitcodeTest(unittest.TestCase):
   def test_same_major_rust_bitcode_accepts_pinned_patch_version(self):
     outputs = ['rustc 1.101\nLLVM version: 23.1.1\n', 'clang version 23.1.6\n',
-               'LLD 23.1.6\n', '23.1.6\n', '2026.12.2\n']
+               'LLD 23.1.6\n', '23.1.6\n', '2026.12.3\n']
     with patch.object(bitcode, 'tool', side_effect=lambda name: name), \
          patch.object(bitcode.subprocess, 'check_output', side_effect=outputs):
       self.assertEqual(bitcode.toolchain()['llvm'], '23.1.6')

@@ -71,13 +71,12 @@ public final class NativeReentrantCloseTest {
                             SocketAddress remote,
                             SocketAddress local,
                             ChannelPromise promise) {
-                          promise.addListener(
-                              done -> {
-                                connected.incrementAndGet();
-                                ctx.writeAndFlush(Unpooled.buffer(1).writeByte(7));
-                                ctx.read();
-                                ctx.close();
-                              });
+                          promise.addListener(done -> {
+                            connected.incrementAndGet();
+                            ctx.writeAndFlush(Unpooled.buffer(1).writeByte(7));
+                            ctx.read();
+                            ctx.close();
+                          });
                           ctx.connect(remote, local, promise);
                         }
 
@@ -158,11 +157,10 @@ public final class NativeReentrantCloseTest {
                           SocketAddress remote,
                           SocketAddress local,
                           ChannelPromise promise) {
-                        promise.addListener(
-                            done -> {
-                              ctx.writeAndFlush(Unpooled.buffer(1).writeByte(7));
-                              ctx.read();
-                            });
+                        promise.addListener(done -> {
+                          ctx.writeAndFlush(Unpooled.buffer(1).writeByte(7));
+                          ctx.read();
+                        });
                         ctx.connect(remote, local, promise);
                       }
                     })

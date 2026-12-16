@@ -382,24 +382,23 @@ public final class NativeSslInteropTest {
     StringBuilder output = new StringBuilder();
     CompletableFuture<String> done = new CompletableFuture<>();
     Thread reader =
-        new Thread(
-            () -> {
-              try {
-                int next;
-                while ((next = stream.read()) >= 0) {
-                  output.append((char) next);
-                  synchronized (output) {
-                    if (Arrays.stream(needles).allMatch(output.toString()::contains)) {
-                      done.complete(output.toString());
-                      return;
-                    }
-                  }
+        new Thread(() -> {
+          try {
+            int next;
+            while ((next = stream.read()) >= 0) {
+              output.append((char) next);
+              synchronized (output) {
+                if (Arrays.stream(needles).allMatch(output.toString()::contains)) {
+                  done.complete(output.toString());
+                  return;
                 }
-                done.completeExceptionally(new AssertionError("s_client exited:\n" + output));
-              } catch (Exception error) {
-                done.completeExceptionally(error);
               }
-            });
+            }
+            done.completeExceptionally(new AssertionError("s_client exited:\n" + output));
+          } catch (Exception error) {
+            done.completeExceptionally(error);
+          }
+        });
     reader.setDaemon(true);
     reader.start();
     return done.get(15, TimeUnit.SECONDS);

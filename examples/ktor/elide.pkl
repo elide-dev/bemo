@@ -2,7 +2,7 @@ amends "elide:project.pkl"
 import "elide:Sources.pkl" as src
 import "pkl:json" as json
 
-local versions = new json.Parser {}.parse(read("file:../../tools/versions.json").text)
+local versions = new json.Parser {}.parse(read("file:.dev/versions.json").text)
 local stock = build.flags.bool("STOCK")
 name = "bemo-ktor"
 version = "0.1.0"
@@ -48,7 +48,7 @@ dependencies {
       "org.graalvm.sdk:nativeimage:\(versions.graalvm_sdk)"
       "org.graalvm.sdk:word:\(versions.graalvm_sdk)"
       "io.ktor:ktor-server-netty-jvm:\(versions.ktor)"
-      "ch.qos.logback:logback-classic:1.5.32"
+      "ch.qos.logback:logback-classic:\(versions.logback)"
       "org.jspecify:jspecify:\(versions.jspecify)"
       // Keep all framework transports on Bemo's Netty version.
       "io.netty:netty-common:\(versions.netty)"

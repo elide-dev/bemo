@@ -10,7 +10,7 @@ repository = "https://github.com/elide-dev/bemo"
 
 [workspace.dependencies]
 # 0.6.9 carries upstream PR #555 (stable state teardown UB); the fork pin is retired.
-zlib-rs = { version = "=0.6.9", default-features = false, features = ["std"] }
+zlib-rs = { version = "=0.6.10", default-features = false, features = ["std"] }
 flate2 = { version = "=1.1.11", default-features = false, features = ["rust_backend"] }
 crc32fast = "=1.5.6"
 bemo = { path = "crates/bemo", version = "0.6.1", default-features = false }
@@ -25,8 +25,8 @@ bytes = { version = "1" }
 tokio = { version = "1", default-features = false, features = ["net", "io-util", "macros", "rt", "sync", "time"] }
 socket2 = { version = "0.6", features = ["all"] }
 libc = { version = "0" }
-rustls = { version = "=0.23.48", default-features = false }
-aws-lc-rs = { version = "=1.19.0", default-features = false }
+rustls = { version = "=0.23.49", default-features = false }
+aws-lc-rs = { version = "=1.20.0", default-features = false }
 libmimalloc-sys = { version = "=0.1.49" }
 
 [workspace.lints.rust]

@@ -42,16 +42,15 @@ public final class NativeLifecycleTest {
     Channel channel = null;
     try (ServerSocket listener = new ServerSocket(0, 16, InetAddress.getLoopbackAddress())) {
       CompletableFuture<Void> peer =
-          CompletableFuture.runAsync(
-              () -> {
-                try (Socket socket = listener.accept()) {
-                  socket.getOutputStream().write(42);
-                  peerWritten.countDown();
-                  received.get(5, TimeUnit.SECONDS);
-                } catch (Exception error) {
-                  throw new CompletionException(error);
-                }
-              });
+          CompletableFuture.runAsync(() -> {
+            try (Socket socket = listener.accept()) {
+              socket.getOutputStream().write(42);
+              peerWritten.countDown();
+              received.get(5, TimeUnit.SECONDS);
+            } catch (Exception error) {
+              throw new CompletionException(error);
+            }
+          });
       channel =
           new Bootstrap()
               .group(group)
@@ -91,11 +90,10 @@ public final class NativeLifecycleTest {
               .sync()
               .channel();
       ChannelPromise connect = channel.newPromise();
-      connect.addListener(
-          done -> {
-            if (done.isSuccess()) connect.channel().read();
-            else received.completeExceptionally(done.cause());
-          });
+      connect.addListener(done -> {
+        if (done.isSuccess()) connect.channel().read();
+        else received.completeExceptionally(done.cause());
+      });
       channel.connect(listener.getLocalSocketAddress(), connect).sync();
       received.get(5, TimeUnit.SECONDS);
       peer.get(5, TimeUnit.SECONDS);
@@ -116,10 +114,9 @@ public final class NativeLifecycleTest {
       Thread[] producers = new Thread[8];
       for (int i = 0; i < producers.length; i++) {
         producers[i] =
-            new Thread(
-                () -> {
-                  for (int j = 0; j < 256; j++) group.next().execute(tasks::countDown);
-                });
+            new Thread(() -> {
+              for (int j = 0; j < 256; j++) group.next().execute(tasks::countDown);
+            });
         producers[i].start();
       }
       for (Thread producer : producers) producer.join(5000);
@@ -157,11 +154,10 @@ public final class NativeLifecycleTest {
         CompletableFuture<ChannelFuture> second = new CompletableFuture<>();
         channel
             .eventLoop()
-            .execute(
-                () -> {
-                  channel.writeAndFlush(Unpooled.buffer(1).writeByte(1));
-                  second.complete(channel.write(Unpooled.buffer(1).writeByte(2)));
-                });
+            .execute(() -> {
+              channel.writeAndFlush(Unpooled.buffer(1).writeByte(1));
+              second.complete(channel.write(Unpooled.buffer(1).writeByte(2)));
+            });
         ChannelFuture queued = second.get(5, TimeUnit.SECONDS);
         if (peer.getInputStream().read() != 1) throw new AssertionError("first write missing");
         channel.eventLoop().submit(() -> {}).sync();

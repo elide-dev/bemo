@@ -90,11 +90,10 @@ public final class NativeTlsDoubleCloseTest {
       NativeSocketChannel c = client;
       group
           .next()
-          .execute(
-              () -> {
-                c.unsafe().close(c.voidPromise());
-                c.unsafe().close(secondPromise);
-              });
+          .execute(() -> {
+            c.unsafe().close(c.voidPromise());
+            c.unsafe().close(secondPromise);
+          });
       if (!secondPromise.await(10, TimeUnit.SECONDS))
         throw new AssertionError("second close promise was never completed (hung)");
       if (!secondPromise.isSuccess())

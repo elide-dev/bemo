@@ -29,10 +29,10 @@ jobs:
       - name: Check generated C exports
         if: runner.os == 'Linux'
         run: python3 tools/generate_exports.py --check
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         if: runner.os == 'Linux'
         with:
-          version: '2026.9.10'
+          version: '2026.12.10'
           install_args: aqua:EmbarkStudios/cargo-deny hk pkl
           env: false
           export_path: false

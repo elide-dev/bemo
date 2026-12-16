@@ -44,11 +44,9 @@ public final class NativeGzipTest {
       check(api.gzipCompress(0, encoder, source) == 0);
       AtomicBoolean rejected = new AtomicBoolean();
       Thread other =
-          new Thread(
-              () ->
-                  rejected.set(
-                      api.gzipCompress(owner, encoder, source) == 0
-                          && api.gzipRelease(encoder) == -1));
+          new Thread(() ->
+              rejected.set(
+                  api.gzipCompress(owner, encoder, source) == 0 && api.gzipRelease(encoder) == -1));
       other.start();
       other.join();
       check(rejected.get());

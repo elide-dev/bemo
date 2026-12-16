@@ -188,13 +188,12 @@ public final class NativeHttpServer implements AutoCloseable {
                     workers.stream()
                         .map(worker -> worker.bound)
                         .toArray(CompletableFuture<?>[]::new))
-                .whenComplete(
-                    (ignored, error) -> {
-                      if (!closing) {
-                        if (error != null) fail(error);
-                        else parent.bound.complete(workers.get(0).bound.join());
-                      }
-                    });
+                .whenComplete((ignored, error) -> {
+                  if (!closing) {
+                    if (error != null) fail(error);
+                    else parent.bound.complete(workers.get(0).bound.join());
+                  }
+                });
         for (NativeHttpServer worker : workers) worker.start();
       } catch (Throwable error) {
         fail(error);
@@ -709,28 +708,26 @@ public final class NativeHttpServer implements AutoCloseable {
       try {
         exchange.reply = handler.handle(request).toCompletableFuture();
         var unusedReplyObserver =
-            exchange.reply.whenComplete(
-                (response, failure) -> {
-                  exchange.selectedResponse = response;
-                  if (!exchange.live || !running.get()) {
-                    if (response != null) response.cancel(new IOException("HTTP exchange closed"));
-                    return;
-                  }
-                  boolean accepted =
-                      submit(
-                          () -> {
-                            if (!exchange.live) {
-                              if (response != null)
-                                response.sent.completeExceptionally(
-                                    new IOException("HTTP exchange closed"));
-                            } else if (failure != null) exchange.abort(failure);
-                            else if (response == null)
-                              exchange.abort(new IOException("HTTP handler returned null"));
-                            else exchange.respond(response);
-                          });
-                  if (!accepted && response != null)
-                    response.cancel(new IOException("HTTP server stopped"));
-                });
+            exchange.reply.whenComplete((response, failure) -> {
+              exchange.selectedResponse = response;
+              if (!exchange.live || !running.get()) {
+                if (response != null) response.cancel(new IOException("HTTP exchange closed"));
+                return;
+              }
+              boolean accepted =
+                  submit(() -> {
+                    if (!exchange.live) {
+                      if (response != null)
+                        response.sent.completeExceptionally(
+                            new IOException("HTTP exchange closed"));
+                    } else if (failure != null) exchange.abort(failure);
+                    else if (response == null)
+                      exchange.abort(new IOException("HTTP handler returned null"));
+                    else exchange.respond(response);
+                  });
+              if (!accepted && response != null)
+                response.cancel(new IOException("HTTP server stopped"));
+            });
       } catch (Throwable failure) {
         exchange.abort(failure);
       }
@@ -839,53 +836,50 @@ public final class NativeHttpServer implements AutoCloseable {
     @Override
     public void subscribe(Flow.Subscriber<? super byte[]> next) {
       boolean accepted =
-          submit(
-              () -> {
-                if (!exchange.live) {
-                  reject(next, new IOException("HTTP exchange closed"));
-                  return;
-                }
-                if (subscribed) {
-                  next.onSubscribe(
-                      new Flow.Subscription() {
-                        @Override
-                        public void request(long n) {}
+          submit(() -> {
+            if (!exchange.live) {
+              reject(next, new IOException("HTTP exchange closed"));
+              return;
+            }
+            if (subscribed) {
+              next.onSubscribe(
+                  new Flow.Subscription() {
+                    @Override
+                    public void request(long n) {}
 
-                        @Override
-                        public void cancel() {}
-                      });
-                  next.onError(new IllegalStateException("HTTP body permits one subscriber"));
-                  return;
-                }
-                subscribed = true;
-                subscriber = next;
-                next.onSubscribe(
-                    new Flow.Subscription() {
-                      @Override
-                      public void request(long n) {
-                        submit(
-                            () -> {
-                              if (n <= 0)
-                                exchange.abort(
-                                    new IllegalArgumentException("body demand must be positive"));
-                              else {
-                                demand = n > Long.MAX_VALUE - demand ? Long.MAX_VALUE : demand + n;
-                                drain();
-                              }
-                            });
-                      }
-
-                      @Override
-                      public void cancel() {
-                        submit(
-                            () -> {
-                              cancelled = true;
-                              releaseSegments();
-                            });
+                    @Override
+                    public void cancel() {}
+                  });
+              next.onError(new IllegalStateException("HTTP body permits one subscriber"));
+              return;
+            }
+            subscribed = true;
+            subscriber = next;
+            next.onSubscribe(
+                new Flow.Subscription() {
+                  @Override
+                  public void request(long n) {
+                    submit(() -> {
+                      if (n <= 0)
+                        exchange.abort(
+                            new IllegalArgumentException("body demand must be positive"));
+                      else {
+                        demand = n > Long.MAX_VALUE - demand ? Long.MAX_VALUE : demand + n;
+                        drain();
                       }
                     });
-                drain();
-              });
+                  }
+
+                  @Override
+                  public void cancel() {
+                    submit(() -> {
+                      cancelled = true;
+                      releaseSegments();
+                    });
+                  }
+                });
+            drain();
+          });
       if (!accepted) reject(next, new IOException("HTTP server stopped"));
     }
 
@@ -953,10 +947,9 @@ public final class NativeHttpServer implements AutoCloseable {
 
     void begin() {
       var unusedTransmissionObserver =
-          response.sent.whenComplete(
-              (ignored, failure) -> {
-                if (failure != null) submit(() -> exchange.abort(failure));
-              });
+          response.sent.whenComplete((ignored, failure) -> {
+            if (failure != null) submit(() -> exchange.abort(failure));
+          });
       byte[] completeBody =
           response.body instanceof FixedBody fixed
                   && fixed.bytes.length == response.length
@@ -1029,31 +1022,29 @@ public final class NativeHttpServer implements AutoCloseable {
         return;
       }
       boolean accepted =
-          submit(
-              () -> {
-                if (subscription != null || !exchange.live) next.cancel();
-                else {
-                  subscription = next;
-                  advance();
-                }
-              });
+          submit(() -> {
+            if (subscription != null || !exchange.live) next.cancel();
+            else {
+              subscription = next;
+              advance();
+            }
+          });
       if (!accepted) next.cancel();
     }
 
     @Override
     public void onNext(byte[] bytes) {
-      submit(
-          () -> {
-            if (!exchange.live) return;
-            if (!requested || pending != null || ended) {
-              exchange.abort(new IllegalStateException("response publisher exceeded demand"));
-              return;
-            }
-            requested = false;
-            pending = bytes;
-            pendingOffset = 0;
-            advance();
-          });
+      submit(() -> {
+        if (!exchange.live) return;
+        if (!requested || pending != null || ended) {
+          exchange.abort(new IllegalStateException("response publisher exceeded demand"));
+          return;
+        }
+        requested = false;
+        pending = bytes;
+        pendingOffset = 0;
+        advance();
+      });
     }
 
     @Override
@@ -1063,12 +1054,11 @@ public final class NativeHttpServer implements AutoCloseable {
 
     @Override
     public void onComplete() {
-      submit(
-          () -> {
-            ended = true;
-            requested = false;
-            advance();
-          });
+      submit(() -> {
+        ended = true;
+        requested = false;
+        advance();
+      });
     }
 
     void advance() {

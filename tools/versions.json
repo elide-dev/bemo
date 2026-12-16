@@ -2,15 +2,15 @@
   "elide": "1.6.4",
   "java": 25,
   "jvm_release": 22,
-  "graalvm_sdk": "25.6.0-elide.11",
-  "java_format": "1.37.0",
+  "graalvm_sdk": "25.7.0-elide.7",
+  "java_format": "2.0.0",
   "netty": "4.2.22.Final",
   "jacoco": "0.8.16",
-  "nextest": "0.9.152",
+  "nextest": "0.9.154",
   "llvm_cov": "0.9.4",
   "codspeed": "6.1.0",
   "fuzz": "0.13.2",
-  "error_prone": "2.53.0",
+  "error_prone": "2.54.0",
   "nullaway": "0.14.4",
   "jspecify": "1.0.1",
   "checker": "4.5.0",
@@ -18,35 +18,37 @@
   "dataflow": "3.55.1-eisop1",
   "llvm": {
     "version": "23.1.6",
-    "toolchain_version": "2026.12.2",
+    "toolchain_version": "2026.12.3",
     "archives": {
       "x86_64-unknown-linux-gnu": {
-        "url": "https://github.com/elide-dev/toolchain/releases/download/v2026.12.2/elide-toolchain-2026.12.2-linux-amd64.tar.xz",
-        "sha256": "0bd933db8c151df18629508f4a3281284ff5db5134c47dc2954292a3cea76289"
+        "url": "https://github.com/elide-dev/toolchain/releases/download/v2026.12.3/elide-toolchain-2026.12.3-linux-amd64.tar.xz",
+        "sha256": "3dd2e9193d28a5dd826adf10ee2c13d502599d781cdb465d0dfef5a425f3f30a"
       },
       "aarch64-apple-darwin": {
-        "url": "https://github.com/elide-dev/toolchain/releases/download/v2026.12.2/elide-toolchain-2026.12.2-darwin-arm64.tar.xz",
-        "sha256": "7fb7ab8fcd21d6ede38f36629c1caaad06af0e66440c70b12187f6814eb14f46"
+        "url": "https://github.com/elide-dev/toolchain/releases/download/v2026.12.3/elide-toolchain-2026.12.3-darwin-arm64.tar.xz",
+        "sha256": "6645ec886c0c9e044ea53348f36100d9d9813592c3a5f11ef19f0551428a5d07"
       }
     },
     "sanitizers": {
       "x86_64-unknown-linux-gnu": {
         "asan": {
-          "url": "https://github.com/elide-dev/toolchain/releases/download/v2026.12.2/elide-toolchain-2026.12.2-linux-amd64-sanitizer-asan.tar.xz",
-          "sha256": "a59e9e529ba0e22df661f4f3bb96d45edf88f97710bf6ab5774d29988c7a1407"
+          "url": "https://github.com/elide-dev/toolchain/releases/download/v2026.12.3/elide-toolchain-2026.12.3-linux-amd64-sanitizer-asan.tar.xz",
+          "sha256": "3051fce83c8b8e14e4309d64ba6267e2b066f42917940b24e94a9475d1615503"
         },
         "tsan": {
-          "url": "https://github.com/elide-dev/toolchain/releases/download/v2026.12.2/elide-toolchain-2026.12.2-linux-amd64-sanitizer-tsan.tar.xz",
-          "sha256": "281e520447bd6e473731ac534567e1f84ddb0e10fbea286a58566c5f2df5c2f2"
+          "url": "https://github.com/elide-dev/toolchain/releases/download/v2026.12.3/elide-toolchain-2026.12.3-linux-amd64-sanitizer-tsan.tar.xz",
+          "sha256": "cf0287ff04fe16f887d8e9e5d3f24522b97c03b40a83495ad22d31b72e415fb4"
         }
       }
     }
   },
   "myna": {
     "repository": "https://github.com/elide-dev/myna.git",
-    "revision": "39899e1b68f18094b8a8fa5777b208d8783f4529",
-    "version": "0.25.0"
+    "revision": "1266cd56a0ffae19463a9b914808d4d567c9ce58",
+    "version": "0.28.0"
   },
+  "micronaut": "5.3.2",
+  "logback": "1.6.8",
   "ktor": "3.6.2",
   "kotlin": "2.5.0",
   "tcnative": "2.0.87.Final",
@@ -54,15 +56,15 @@
   "reactor": "3.9.0",
   "spring_boot": "4.2.0",
   "graalvm": {
-    "version": "25.6.0-elide.11",
+    "version": "25.7.0-elide.7",
     "archives": {
       "aarch64-apple-darwin": {
-        "url": "https://maven.elide.dev/gvm-elide/25.6.0-elide.11/dist/graalvm-ce-25.6.0-elide.11-macos-aarch64.tar.gz",
-        "sha256": "f764812393abfda661a63a3a8df19ea7fc4d81a2d55d0e5f125a95e784a7609e"
+        "url": "https://maven.elide.dev/gvm-elide/25.7.0-elide.7/dist/graalvm-ce-25.7.0-elide.7-macos-aarch64.tar.gz",
+        "sha256": "b8bf071109c1e90bf999604c97677cddbe53f8e8c77a7d4dbb0cc9f1dd5394b9"
       },
       "x86_64-unknown-linux-gnu": {
-        "url": "https://maven.elide.dev/gvm-elide/25.6.0-elide.11/dist/graalvm-ce-25.6.0-elide.11-linux-amd64.tar.gz",
-        "sha256": "bb1778f97e24f3bc3cf12d407c1515a2f5ef86aec4b1bbffdbdadfaad13631c9"
+        "url": "https://maven.elide.dev/gvm-elide/25.7.0-elide.7/dist/graalvm-ce-25.7.0-elide.7-linux-amd64.tar.gz",
+        "sha256": "751439052d4c55031f19978d4b1a50e5cf659cd1e807d705e10f3d6181be9815"
       }
     }
   }

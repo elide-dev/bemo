@@ -88,11 +88,10 @@ public final class NativeAcceptResilienceTest {
       failed.value = 0;
       IoRegistration registration = listener.registration();
       ((EventExecutor) listener.eventLoop())
-          .submit(
-              () -> {
-                ((NativeIoHandler.Handle) listener.unsafe()).handle(registration, failed);
-                return null;
-              })
+          .submit(() -> {
+            ((NativeIoHandler.Handle) listener.unsafe()).handle(registration, failed);
+            return null;
+          })
           .sync();
       Throwable cause = acceptFailure.get(5, TimeUnit.SECONDS);
       if (cause == null)

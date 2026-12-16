@@ -20,15 +20,14 @@ make test
 make test-native-image
 ```
 
-The build pins Myna 0.25.0 and Elide 1.6.4 in `tools/versions.json`.
+The build pins Myna 0.28.0 and Elide 1.6.4 in `tools/versions.json`.
 `make test-native-image` provisions the checksummed GraalVM
-`25.6.0-elide.11` distribution matching the SDK dependencies. The SDK artifacts
-come from `https://maven.elide.dev/gvm-elide/25.6.0-elide.11`; Native Image
+`25.7.0-elide.7` distribution matching the SDK dependencies. The SDK artifacts
+come from `https://maven.elide.dev/gvm-elide/25.7.0-elide.7`; Native Image
 consumers must configure this Maven repository. API and FFM artifacts remain
 independent of GraalVM.
-It compiles only the dependency-free generator CLI’s tracked sources through
-Elide, then checks the
-committed `BemoNatives.java` against fresh generation. C signatures, Rust export
+Elide compiles the generator CLI’s tracked sources with the pinned JSpecify
+annotations. The build then checks the committed `BemoNatives.java` against fresh generation. C signatures, Rust export
 signatures, callback function-pointer types, and record layouts must agree.
 The generated Java source is included in the ordinary sources JAR.
 
@@ -116,7 +115,7 @@ Use compatible LLVM tools for building, application, and final linkage.
 on `PATH` (for example, Homebrew's separately installed LLD).
 The build requires matching LLVM majors between Rust and the native toolchain,
 and exact pinned versions for Clang, LLD, and LLVM helper libraries. Package CI
-uses the commit-pinned `elide-dev/toolchain/action` with release `2026.12.2`
+uses the commit-pinned `elide-dev/toolchain/action` with release `2026.12.3`
 (LLVM 23.1.6). The action verifies bundle checksums and supplies target compiler,
 linker, and SDK settings. Its native library archives also carry ThinLTO
 bitcode. `tools/setup_llvm.py` can provision the same release locally using

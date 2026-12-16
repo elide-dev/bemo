@@ -83,10 +83,9 @@ public final class TransportBenchmark {
         clients
             .get(i)
             .writeAndFlush(request)
-            .addListener(
-                future -> {
-                  if (!future.isSuccess()) reply.pending.completeExceptionally(future.cause());
-                });
+            .addListener(future -> {
+              if (!future.isSuccess()) reply.pending.completeExceptionally(future.cause());
+            });
       }
       CompletableFuture.allOf(batch).get(10, TimeUnit.SECONDS);
       if (latencies != null) {
@@ -293,17 +292,16 @@ public final class TransportBenchmark {
         Channel client =
             new Bootstrap()
                 .group(group)
-                .channelFactory(
-                    () -> {
-                      try {
-                        Channel channel = clientClass.getConstructor().newInstance();
-                        return nativeTls
-                            ? ((NativeSocketChannel) channel).tls(clientTls, "localhost")
-                            : channel;
-                      } catch (ReflectiveOperationException error) {
-                        throw new IllegalStateException(error);
-                      }
-                    })
+                .channelFactory(() -> {
+                  try {
+                    Channel channel = clientClass.getConstructor().newInstance();
+                    return nativeTls
+                        ? ((NativeSocketChannel) channel).tls(clientTls, "localhost")
+                        : channel;
+                  } catch (ReflectiveOperationException error) {
+                    throw new IllegalStateException(error);
+                  }
+                })
                 .option(ChannelOption.TCP_NODELAY, true)
                 .option(ChannelOption.SO_SNDBUF, socketBuffer > 0 ? socketBuffer : null)
                 .option(ChannelOption.SO_RCVBUF, socketBuffer > 0 ? socketBuffer : null)

@@ -32,16 +32,15 @@ public final class SanitizerCanary {
         for (int index = 0; index < threads.length; index++) {
           threads[index] =
               Thread.ofPlatform()
-                  .start(
-                      () -> {
-                        try {
-                          ready.countDown();
-                          start.await();
-                          race.invokeExact(100_000);
-                        } catch (Throwable failure) {
-                          throw new AssertionError(failure);
-                        }
-                      });
+                  .start(() -> {
+                    try {
+                      ready.countDown();
+                      start.await();
+                      race.invokeExact(100_000);
+                    } catch (Throwable failure) {
+                      throw new AssertionError(failure);
+                    }
+                  });
         }
         ready.await();
         start.countDown();

@@ -466,11 +466,10 @@ abstract class NativeStreamChannel extends NativeChannel implements DuplexChanne
     if (writeDeferred) return;
     writeDeferred = true;
     eventLoop()
-        .execute(
-            () -> {
-              writeDeferred = false;
-              if (open) ((NativeUnsafe) unsafe()).resumeWrites();
-            });
+        .execute(() -> {
+          writeDeferred = false;
+          if (open) ((NativeUnsafe) unsafe()).resumeWrites();
+        });
   }
 
   @Override

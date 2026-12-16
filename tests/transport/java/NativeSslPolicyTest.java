@@ -105,14 +105,13 @@ public final class NativeSslPolicyTest {
       invalid(() -> NativeSslContextBuilder.forClient(api).protocols("TLSv1.3", "TLSv1.3"));
       invalid(() -> NativeSslContextBuilder.forClient(api).cipherSuites());
       invalid(() -> NativeSslContextBuilder.forClient(api).cipherSuites("TLS_FAKE"));
-      invalid(
-          () ->
-              NativeSslContextBuilder.forClient(api)
-                  .workload(owner)
-                  .trustAnchors(cert)
-                  .protocols("TLSv1.2")
-                  .cipherSuites("TLS_AES_128_GCM_SHA256")
-                  .build());
+      invalid(() ->
+          NativeSslContextBuilder.forClient(api)
+              .workload(owner)
+              .trustAnchors(cert)
+              .protocols("TLSv1.2")
+              .cipherSuites("TLS_AES_128_GCM_SHA256")
+              .build());
       require(api.ownerUsed(owner) == 0, "engine storage returned after policy checks");
     } finally {
       require(api.ownerRelease(owner) == 0, "TLS owner release");

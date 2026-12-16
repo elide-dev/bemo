@@ -46,14 +46,13 @@ public final class NativeByteBufTest {
       } finally {
         var failure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
         Thread release =
-            new Thread(
-                () -> {
-                  try {
-                    view.release();
-                  } catch (Throwable error) {
-                    failure.set(error);
-                  }
-                });
+            new Thread(() -> {
+              try {
+                view.release();
+              } catch (Throwable error) {
+                failure.set(error);
+              }
+            });
         release.start();
         try {
           release.join();
