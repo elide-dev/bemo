@@ -12,7 +12,7 @@ zlib-rs = ["dep:zlib-rs", "flate2/rust_backend"]
 zlib-ng = ["flate2/zlib-ng"]
 
 [dependencies]
-zlib-rs = { version = "=0.6.9", optional = true, default-features = false, features = ["std"] }
+zlib-rs = { version = "=0.6.10", optional = true, default-features = false, features = ["std"] }
 flate2 = { version = "=1.1.11", default-features = false }
 crc32fast = "=1.5.6"
 

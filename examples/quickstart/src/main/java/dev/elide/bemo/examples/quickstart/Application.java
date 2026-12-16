@@ -69,13 +69,12 @@ public final class Application {
               .channel();
       Runtime.getRuntime()
           .addShutdownHook(
-              new Thread(
-                  () -> {
-                    server.close().syncUninterruptibly();
-                    group.shutdownGracefully().syncUninterruptibly();
-                    Workload.close(transport, Workload.DEFAULT);
-                    System.out.println("Bemo stopped; workload released");
-                  }));
+              new Thread(() -> {
+                server.close().syncUninterruptibly();
+                group.shutdownGracefully().syncUninterruptibly();
+                Workload.close(transport, Workload.DEFAULT);
+                System.out.println("Bemo stopped; workload released");
+              }));
       System.out.println("Bemo FFM: " + DriverSelection.observed());
       System.out.println(
           "GET http://127.0.0.1:"

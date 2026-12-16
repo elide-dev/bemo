@@ -37,17 +37,15 @@ public final class TransportAbiTest {
     check(api.driverBackend(driver) > 0, "actual backend");
     driverSelection(api, driver);
     Thread thread =
-        new Thread(
-            () -> {
-              check(api.driverBackend(driver) == -1, "thread affinity");
-              check(api.driverFallback(driver, 0) == -1, "fallback thread affinity");
-              check(api.driverWake(driver) == 0, "cross-thread wakeup");
-            });
-    thread.setUncaughtExceptionHandler(
-        (ignored, error) -> {
-          error.printStackTrace();
-          System.exit(1);
+        new Thread(() -> {
+          check(api.driverBackend(driver) == -1, "thread affinity");
+          check(api.driverFallback(driver, 0) == -1, "fallback thread affinity");
+          check(api.driverWake(driver) == 0, "cross-thread wakeup");
         });
+    thread.setUncaughtExceptionHandler((ignored, error) -> {
+      error.printStackTrace();
+      System.exit(1);
+    });
     thread.start();
     thread.join();
     check(api.driverRelease(driver) == 0, "driver release");
@@ -68,33 +66,30 @@ public final class TransportAbiTest {
       var tasks = new java.util.ArrayList<java.util.concurrent.Callable<Void>>();
       for (int worker = 0; worker < 4; worker++) {
         int capacity = 16 + worker;
-        tasks.add(
-            () -> {
-              for (int iteration = 0; iteration < 32; iteration++) {
-                long handle = api.bufferNew(owner, capacity);
-                check(handle != 0, "concurrent allocation");
-                try {
-                  barrier.await(5, java.util.concurrent.TimeUnit.SECONDS);
-                  ByteBuffer first = api.bufferView(handle);
-                  check(
-                      first.capacity() == capacity && !first.isReadOnly(),
-                      "independent descriptor");
-                  first.put(0, (byte) capacity);
-                  ByteBuffer second = api.bufferView(handle);
-                  check(
-                      second.get(0) == capacity && first.get(0) == capacity,
-                      "descriptor reuse preserves views");
-                  check(api.bufferFreeze(handle, 1) == 0, "concurrent freeze");
-                  ByteBuffer frozen = api.bufferView(handle);
-                  check(
-                      frozen.capacity() == 1 && frozen.isReadOnly() && frozen.get(0) == capacity,
-                      "descriptor reflects ownership transition");
-                } finally {
-                  api.bufferRelease(handle);
-                }
-              }
-              return null;
-            });
+        tasks.add(() -> {
+          for (int iteration = 0; iteration < 32; iteration++) {
+            long handle = api.bufferNew(owner, capacity);
+            check(handle != 0, "concurrent allocation");
+            try {
+              barrier.await(5, java.util.concurrent.TimeUnit.SECONDS);
+              ByteBuffer first = api.bufferView(handle);
+              check(first.capacity() == capacity && !first.isReadOnly(), "independent descriptor");
+              first.put(0, (byte) capacity);
+              ByteBuffer second = api.bufferView(handle);
+              check(
+                  second.get(0) == capacity && first.get(0) == capacity,
+                  "descriptor reuse preserves views");
+              check(api.bufferFreeze(handle, 1) == 0, "concurrent freeze");
+              ByteBuffer frozen = api.bufferView(handle);
+              check(
+                  frozen.capacity() == 1 && frozen.isReadOnly() && frozen.get(0) == capacity,
+                  "descriptor reflects ownership transition");
+            } finally {
+              api.bufferRelease(handle);
+            }
+          }
+          return null;
+        });
       }
       for (var future : workers.invokeAll(tasks)) future.get();
     } finally {

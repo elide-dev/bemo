@@ -27,7 +27,7 @@ public final class BemoNatives {
   private BemoNatives() {}
 
   public static final String ABI_FINGERPRINT =
-      "dcb31a29c7fb2cdc89d8bbc428ccb900c68bc1c9d1f3908c07b2951da5bb4a38";
+      "d05fb470dc23789bc2d61fc9fa8d8b68e570e525c853776bc9ab373b31fe29cd";
   public static final int BINDING_ABI_VERSION = 2;
 
   /**
@@ -35,7 +35,7 @@ public final class BemoNatives {
    * query resolves every @CConstant of this class, so mixing generations fails the build. Never
    * called; it costs the image nothing.
    */
-  @CConstant("BEMO_SEAM_ABI_dcb31a29c7fb2cdc89d8bbc428ccb900c68bc1c9d1f3908c07b2951da5bb4a38")
+  @CConstant("BEMO_SEAM_ABI_d05fb470dc23789bc2d61fc9fa8d8b68e570e525c853776bc9ab373b31fe29cd")
   static native int seamHeaderCheck();
 
   public interface bemo_abi_version_Leaf extends CFunctionPointer {

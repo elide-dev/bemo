@@ -89,11 +89,10 @@ public final class NativeTlsClosePromiseTest {
       NativeSocketChannel c = client;
       group
           .next()
-          .execute(
-              () -> {
-                peer.deregister();
-                c.unsafe().close(closePromise);
-              });
+          .execute(() -> {
+            peer.deregister();
+            c.unsafe().close(closePromise);
+          });
       if (!client.closeFuture().await(5, TimeUnit.SECONDS))
         throw new AssertionError("closeFuture did not complete (channel hung)");
       if (!closePromise.await(2, TimeUnit.SECONDS))

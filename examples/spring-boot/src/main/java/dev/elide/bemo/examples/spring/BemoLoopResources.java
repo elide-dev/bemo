@@ -69,16 +69,13 @@ final class BemoLoopResources implements LoopResources {
   @Override
   public Mono<Void> disposeLater(Duration quietPeriod, Duration timeout) {
     if (group == null) return Mono.empty();
-    return Mono.create(
-        sink ->
-            group
-                .shutdownGracefully(
-                    quietPeriod.toMillis(), timeout.toMillis(), TimeUnit.MILLISECONDS)
-                .addListener(
-                    result -> {
-                      if (result.isSuccess()) sink.success();
-                      else sink.error(result.cause());
-                    }));
+    return Mono.create(sink ->
+        group
+            .shutdownGracefully(quietPeriod.toMillis(), timeout.toMillis(), TimeUnit.MILLISECONDS)
+            .addListener(result -> {
+              if (result.isSuccess()) sink.success();
+              else sink.error(result.cause());
+            }));
   }
 
   @Override

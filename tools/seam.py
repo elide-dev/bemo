@@ -202,7 +202,7 @@ def generator_sources(checkout):
                 if path.endswith('.java') and 'nativeimage' not in Path(path).parts)
 
 
-def generator():
+def generator(annotations):
   """Compile the pinned dependency with Elide; overrides must use that same revision."""
   pins = json.loads((ROOT / 'tools/versions.json').read_text())['myna']
   checkout = Path(os.environ.get('MYNA_HOME', ROOT / 'build/tools/myna')).resolve()
@@ -224,7 +224,8 @@ def generator():
     shutil.rmtree(directory, ignore_errors=True)
     directory.mkdir(parents=True, exist_ok=True)
     inputs = generator_sources(checkout)
-    run(os.environ.get('ELIDE', 'elide'), 'javac', '--', '--release', '22', '-d', directory, *inputs)
+    run(os.environ.get('ELIDE', 'elide'), 'javac', '--', '--release', '22',
+        '-cp', annotations, '-d', directory, *inputs)
     (directory / '.compiled-tracked').write_text(revision + '\n')
   return [os.environ.get('ELIDE', 'elide'), 'java', '--', '-cp', str(directory), 'dev.elide.myna.cli.Main']
 
@@ -234,7 +235,10 @@ def generate(check=False, target=None):
   native_tools.configure()
   validate_descriptor()
   validate_rust_signatures()
-  cli = generator()
+  from build import VERSIONS, deps, jar_dependency, jspecify
+  # Both generator compilation and formatting need Elide's pinned dependencies.
+  deps()
+  cli = generator(jspecify())
   # Common Java artifacts must be byte-identical across platform packages. Its
   # fingerprint identifies the canonical descriptor, not the consumer target.
   targets = {CANONICAL_TARGET, target or target_triple()}
@@ -243,9 +247,6 @@ def generate(check=False, target=None):
     destination.mkdir(parents=True, exist_ok=True)
     verify_layouts(destination)
     run(*cli, 'generate', DESCRIPTOR, '--out', destination, '--target', triple)
-  from build import VERSIONS, deps, jar_dependency
-  # Standalone generation and bitcode packaging can run before jvm() installs dependencies.
-  deps()
   formatter = jar_dependency('com.google.googlejavaformat', 'google-java-format', VERSIONS['java_format'], 'all-deps')
   expected = {}
   with tempfile.TemporaryDirectory(prefix='bemo-seam-') as tmp:

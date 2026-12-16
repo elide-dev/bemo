@@ -90,11 +90,10 @@ public final class NativeAcceptAdmissionTest {
       EventExecutor loop = (EventExecutor) listener.eventLoop();
       // First read: beginNativeRead() -> socketAccept returns 0 -> returns without arming/throwing.
       CompletableFuture<Void> firstRead = new CompletableFuture<>();
-      loop.execute(
-          () -> {
-            listener.read();
-            firstRead.complete(null);
-          });
+      loop.execute(() -> {
+        listener.read();
+        firstRead.complete(null);
+      });
       firstRead.get(5, TimeUnit.SECONDS);
       if (acceptCalls.get() < 1)
         throw new AssertionError("admission-rejection socketAccept was not invoked");
@@ -104,11 +103,10 @@ public final class NativeAcceptAdmissionTest {
         throw new AssertionError("listener went inactive after admission rejection");
       // Second read: socketAccept now delegates; a real accept arms.
       CompletableFuture<Void> secondRead = new CompletableFuture<>();
-      loop.execute(
-          () -> {
-            listener.read();
-            secondRead.complete(null);
-          });
+      loop.execute(() -> {
+        listener.read();
+        secondRead.complete(null);
+      });
       secondRead.get(5, TimeUnit.SECONDS);
       // A real connection must be accepted and echoed end-to-end.
       CompletableFuture<Integer> reply = new CompletableFuture<>();

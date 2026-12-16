@@ -2,7 +2,7 @@ amends "elide:project.pkl"
 import "elide:Sources.pkl" as src
 import "pkl:json" as json
 
-local versions = new json.Parser {}.parse(read("file:../../tools/versions.json").text)
+local versions = new json.Parser {}.parse(read("file:.dev/versions.json").text)
 local stock = build.flags.bool("STOCK")
 name = "bemo-spring-boot"
 version = "0.1.0"
@@ -50,7 +50,7 @@ dependencies {
       "../../build/examples/bemo-native-image.jar"
       "org.graalvm.sdk:nativeimage:\(versions.graalvm_sdk)"
       "org.graalvm.sdk:word:\(versions.graalvm_sdk)"
-      "org.springframework.boot:spring-boot-starter-webflux:4.1.1"
+      "org.springframework.boot:spring-boot-starter-webflux:\(versions.spring_boot)"
       "org.jspecify:jspecify:\(versions.jspecify)"
       // Keep all framework transports on Bemo's Netty version.
       "io.netty:netty-common:\(versions.netty)"

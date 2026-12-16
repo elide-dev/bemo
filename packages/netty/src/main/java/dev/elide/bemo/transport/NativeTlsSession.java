@@ -82,17 +82,15 @@ final class NativeTlsSession implements AutoCloseable {
       if (closePromise.isVoid()) {
         channel
             .closeFuture()
-            .addListener(
-                done -> {
-                  if (done.isSuccess()) promise.trySuccess();
-                  else promise.tryFailure(done.cause());
-                });
-      } else {
-        closePromise.addListener(
-            done -> {
+            .addListener(done -> {
               if (done.isSuccess()) promise.trySuccess();
               else promise.tryFailure(done.cause());
             });
+      } else {
+        closePromise.addListener(done -> {
+          if (done.isSuccess()) promise.trySuccess();
+          else promise.tryFailure(done.cause());
+        });
       }
       return;
     }
@@ -314,14 +312,13 @@ final class NativeTlsSession implements AutoCloseable {
       if (!closed && channel.isOpen())
         channel
             .eventLoop()
-            .execute(
-                () -> {
-                  try {
-                    pump();
-                  } catch (Throwable error) {
-                    channel.failTls(error);
-                  }
-                });
+            .execute(() -> {
+              try {
+                pump();
+              } catch (Throwable error) {
+                channel.failTls(error);
+              }
+            });
     } finally {
       pumping = false;
       channel.beginNativeRead();

@@ -47,7 +47,7 @@ dependencies {
   implementation "org.graalvm.sdk:nativeimage:${pins.graalvm_sdk}"
   implementation "org.graalvm.sdk:word:${pins.graalvm_sdk}"
   runtimeOnly("dev.elide.bemo:bemo-ffm:${bemoVersion}:${classifier}") { changing = true }
-  implementation 'org.springframework.boot:spring-boot-starter-webflux:4.1.1'
+  implementation "org.springframework.boot:spring-boot-starter-webflux:${pins.spring_boot}"
 }
 
 application {

@@ -92,12 +92,11 @@ public final class NativeTransferTest {
           new Bootstrap()
               .option(ChannelOption.RCVBUF_ALLOCATOR, allocator)
               .group(group)
-              .channelFactory(
-                  () -> {
-                    NativeSocketChannel channel = new NativeSocketChannel();
-                    if (clientTls != null) channel.tls(clientTls, "localhost");
-                    return channel;
-                  })
+              .channelFactory(() -> {
+                NativeSocketChannel channel = new NativeSocketChannel();
+                if (clientTls != null) channel.tls(clientTls, "localhost");
+                return channel;
+              })
               .handler(
                   new ChannelInboundHandlerAdapter() {
                     int offset;

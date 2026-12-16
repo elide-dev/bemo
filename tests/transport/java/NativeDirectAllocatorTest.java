@@ -83,20 +83,19 @@ public final class NativeDirectAllocatorTest {
     var failure = new AtomicReference<Throwable>();
     var done = new CountDownLatch(1);
     Thread release =
-        new Thread(
-            () -> {
-              try {
-                for (int index = 0; index < buffers.size(); index++) {
-                  if (buffers.get(index).readLong() != index)
-                    throw new AssertionError("cross-thread buffer lost bytes");
-                  buffers.get(index).release();
-                }
-              } catch (Throwable error) {
-                failure.set(error);
-              } finally {
-                done.countDown();
-              }
-            });
+        new Thread(() -> {
+          try {
+            for (int index = 0; index < buffers.size(); index++) {
+              if (buffers.get(index).readLong() != index)
+                throw new AssertionError("cross-thread buffer lost bytes");
+              buffers.get(index).release();
+            }
+          } catch (Throwable error) {
+            failure.set(error);
+          } finally {
+            done.countDown();
+          }
+        });
     release.start();
     done.await();
     if (failure.get() != null) throw new AssertionError(failure.get());

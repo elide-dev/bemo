@@ -194,17 +194,16 @@ public final class NativeHttpWorkersTest {
               CompletableFuture<NativeHttpServer.Response> ready = new CompletableFuture<>();
               request
                   .executor()
-                  .execute(
-                      () -> {
-                        try {
-                          require(
-                              Thread.currentThread() == owner,
-                              "application callback returns to connection owner");
-                          ready.complete(response("worker"));
-                        } catch (Throwable failure) {
-                          ready.completeExceptionally(failure);
-                        }
-                      });
+                  .execute(() -> {
+                    try {
+                      require(
+                          Thread.currentThread() == owner,
+                          "application callback returns to connection owner");
+                      ready.complete(response("worker"));
+                    } catch (Throwable failure) {
+                      ready.completeExceptionally(failure);
+                    }
+                  });
               return ready;
             });
     try {
@@ -225,10 +224,9 @@ public final class NativeHttpWorkersTest {
     try {
       executor
           .get()
-          .execute(
-              () -> {
-                throw new AssertionError("closed executor ran work");
-              });
+          .execute(() -> {
+            throw new AssertionError("closed executor ran work");
+          });
       throw new AssertionError("closed executor accepted work");
     } catch (java.util.concurrent.RejectedExecutionException expected) {
       // A continuation cannot become stranded in the retired worker's task queue.

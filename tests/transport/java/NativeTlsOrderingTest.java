@@ -34,11 +34,10 @@ public final class NativeTlsOrderingTest {
                       channel.tls(serverTls, null);
                       channel
                           .handshakeFuture()
-                          .addListener(
-                              done -> {
-                                if (done.isSuccess())
-                                  channel.writeAndFlush(Unpooled.buffer(1).writeByte(7));
-                              });
+                          .addListener(done -> {
+                            if (done.isSuccess())
+                              channel.writeAndFlush(Unpooled.buffer(1).writeByte(7));
+                          });
                       channel
                           .pipeline()
                           .addLast(

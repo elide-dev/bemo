@@ -53,23 +53,21 @@ public final class BemoHttpHandlerAdapter implements NativeHttpServer.Handler {
     AtomicReference<Disposable> application = new AtomicReference<>();
     Response response = new Response(ready);
     var unusedCancellationObserver =
-        ready.whenComplete(
-            (nativeResponse, failure) -> {
-              if (failure != null) {
-                Disposable task = application.get();
-                if (task != null) task.dispose();
-              } else {
-                nativeResponse
-                    .sent()
-                    .whenComplete(
-                        (ignored, writeFailure) -> {
-                          if (writeFailure != null) {
-                            Disposable task = application.get();
-                            if (task != null) task.dispose();
-                          }
-                        });
-              }
-            });
+        ready.whenComplete((nativeResponse, failure) -> {
+          if (failure != null) {
+            Disposable task = application.get();
+            if (task != null) task.dispose();
+          } else {
+            nativeResponse
+                .sent()
+                .whenComplete((ignored, writeFailure) -> {
+                  if (writeFailure != null) {
+                    Disposable task = application.get();
+                    if (task != null) task.dispose();
+                  }
+                });
+          }
+        });
     try {
       Request input = new Request(request, origin);
       Disposable task =
@@ -189,10 +187,9 @@ public final class BemoHttpHandlerAdapter implements NativeHttpServer.Handler {
     @Override
     protected void applyCookies() {
       getCookies()
-          .forEach(
-              (name, cookies) ->
-                  cookies.forEach(
-                      cookie -> getHeaders().add(HttpHeaders.SET_COOKIE, cookie.toString())));
+          .forEach((name, cookies) ->
+              cookies.forEach(
+                  cookie -> getHeaders().add(HttpHeaders.SET_COOKIE, cookie.toString())));
     }
 
     @Override
@@ -234,39 +231,36 @@ public final class BemoHttpHandlerAdapter implements NativeHttpServer.Handler {
     }
 
     private Mono<Void> send(Flux<? extends DataBuffer> body, byte @Nullable [] completeBody) {
-      return Mono.defer(
-          () -> {
-            List<NativeHttpServer.Header> headers = new ArrayList<>();
-            getHeaders()
-                .forEach(
-                    (name, values) -> {
-                      if (!name.equalsIgnoreCase(HttpHeaders.CONTENT_LENGTH)
-                          && !name.equalsIgnoreCase(HttpHeaders.TRANSFER_ENCODING)) {
-                        for (String value : values)
-                          headers.add(new NativeHttpServer.Header(name, value));
-                      }
-                    });
-            Flux<byte[]> bytes =
-                body.map(buffer -> copyBody(buffer))
-                    .doOnDiscard(DataBuffer.class, DataBufferUtils::release);
-            long length = getHeaders().getContentLength();
-            if (completeBody != null && length < 0) length = completeBody.length;
-            // No body for the bodyless HTTP statuses; the native codec owns framing headers.
-            int status = getStatusCode() == null ? 200 : getStatusCode().value();
-            NativeHttpServer.Response response =
-                new NativeHttpServer.Response(
-                    status,
-                    headers,
-                    status == 204 || status == 304 ? 0 : length,
-                    completeBody == null
-                        ? JdkFlowAdapter.publisherToFlowPublisher(bytes)
-                        : NativeHttpServer.fixedBody(completeBody));
-            nativeResponse = response;
-            if (!ready.complete(response)) {
-              return Mono.error(new IllegalStateException("HTTP response already selected"));
-            }
-            return Mono.fromCompletionStage(response.sent());
-          });
+      return Mono.defer(() -> {
+        List<NativeHttpServer.Header> headers = new ArrayList<>();
+        getHeaders()
+            .forEach((name, values) -> {
+              if (!name.equalsIgnoreCase(HttpHeaders.CONTENT_LENGTH)
+                  && !name.equalsIgnoreCase(HttpHeaders.TRANSFER_ENCODING)) {
+                for (String value : values) headers.add(new NativeHttpServer.Header(name, value));
+              }
+            });
+        Flux<byte[]> bytes =
+            body.map(buffer -> copyBody(buffer))
+                .doOnDiscard(DataBuffer.class, DataBufferUtils::release);
+        long length = getHeaders().getContentLength();
+        if (completeBody != null && length < 0) length = completeBody.length;
+        // No body for the bodyless HTTP statuses; the native codec owns framing headers.
+        int status = getStatusCode() == null ? 200 : getStatusCode().value();
+        NativeHttpServer.Response response =
+            new NativeHttpServer.Response(
+                status,
+                headers,
+                status == 204 || status == 304 ? 0 : length,
+                completeBody == null
+                    ? JdkFlowAdapter.publisherToFlowPublisher(bytes)
+                    : NativeHttpServer.fixedBody(completeBody));
+        nativeResponse = response;
+        if (!ready.complete(response)) {
+          return Mono.error(new IllegalStateException("HTTP response already selected"));
+        }
+        return Mono.fromCompletionStage(response.sent());
+      });
     }
 
     void fail(Throwable failure) {

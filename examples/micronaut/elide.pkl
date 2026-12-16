@@ -2,7 +2,7 @@ amends "elide:project.pkl"
 import "elide:Sources.pkl" as src
 import "pkl:json" as json
 
-local versions = new json.Parser {}.parse(read("file:../../tools/versions.json").text)
+local versions = new json.Parser {}.parse(read("file:.dev/versions.json").text)
 local stock = build.flags.bool("STOCK")
 name = "bemo-micronaut"
 version = "0.1.0"
@@ -51,12 +51,12 @@ dependencies {
       ["central"] = "https://repo1.maven.org/maven2/"
     }
     processors {
-      "io.micronaut:micronaut-inject-java:4.10.30"
-      "io.micronaut:micronaut-graal:4.10.30"
+      "io.micronaut:micronaut-inject-java:\(versions.micronaut)"
+      "io.micronaut:micronaut-graal:\(versions.micronaut)"
       // Elide 1.5.4 omits runtime-scoped processor dependencies.
-      "org.ow2.asm:asm:9.8"
-      "org.ow2.asm:asm-commons:9.8"
-      "org.ow2.asm:asm-util:9.8"
+      "org.ow2.asm:asm:9.11.1"
+      "org.ow2.asm:asm-commons:9.11.1"
+      "org.ow2.asm:asm-util:9.11.1"
     }
     runtimeOnly {
       "../../build/examples/netty-native.jar"
@@ -72,10 +72,10 @@ dependencies {
       "../../build/examples/bemo-native-image.jar"
       "org.graalvm.sdk:nativeimage:\(versions.graalvm_sdk)"
       "org.graalvm.sdk:word:\(versions.graalvm_sdk)"
-      "io.micronaut:micronaut-http-server-netty:4.10.30"
-      "io.micronaut:micronaut-graal:4.10.30"
-      "io.micronaut:micronaut-jackson-databind:4.10.30"
-      "ch.qos.logback:logback-classic:1.5.32"
+      "io.micronaut:micronaut-http-server-netty:\(versions.micronaut)"
+      "io.micronaut:micronaut-graal:\(versions.micronaut)"
+      "io.micronaut:micronaut-jackson-databind:\(versions.micronaut)"
+      "ch.qos.logback:logback-classic:\(versions.logback)"
       "org.jspecify:jspecify:\(versions.jspecify)"
       // Keep all framework transports on Bemo's Netty version.
       "io.netty:netty-common:\(versions.netty)"

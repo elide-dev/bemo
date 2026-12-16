@@ -76,24 +76,23 @@ abstract class NativeChannel extends AbstractChannel {
   protected void doRegister(ChannelPromise promise) {
     ((IoEventLoop) eventLoop())
         .register((NativeUnsafe) unsafe())
-        .addListener(
-            future -> {
-              if (!future.isSuccess()) {
-                promise.tryFailure(future.cause());
-                return;
-              }
-              registration = (IoRegistration) future.getNow();
-              io = ((NativeIoHandler.Registration) registration.attachment()).owner;
-              if (workload == 0) workload = io().workload();
-              try {
-                settings.installAllocator(io().allocator());
-                registeredNative();
-                promise.trySuccess();
-              } catch (Throwable error) {
-                registration.cancel();
-                promise.tryFailure(error);
-              }
-            });
+        .addListener(future -> {
+          if (!future.isSuccess()) {
+            promise.tryFailure(future.cause());
+            return;
+          }
+          registration = (IoRegistration) future.getNow();
+          io = ((NativeIoHandler.Registration) registration.attachment()).owner;
+          if (workload == 0) workload = io().workload();
+          try {
+            settings.installAllocator(io().allocator());
+            registeredNative();
+            promise.trySuccess();
+          } catch (Throwable error) {
+            registration.cancel();
+            promise.tryFailure(error);
+          }
+        });
   }
 
   void refreshAddresses() {

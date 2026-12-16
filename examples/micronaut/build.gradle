@@ -47,12 +47,12 @@ dependencies {
   implementation "org.graalvm.sdk:nativeimage:${pins.graalvm_sdk}"
   implementation "org.graalvm.sdk:word:${pins.graalvm_sdk}"
   runtimeOnly("dev.elide.bemo:bemo-ffm:${bemoVersion}:${classifier}") { changing = true }
-  implementation 'io.micronaut:micronaut-http-server-netty:4.10.38'
-  implementation 'io.micronaut:micronaut-jackson-databind:4.10.38'
-  implementation 'io.micronaut:micronaut-graal:4.10.38'
-  annotationProcessor 'io.micronaut:micronaut-inject-java:4.10.38'
-  annotationProcessor 'io.micronaut:micronaut-graal:4.10.38'
-  runtimeOnly 'ch.qos.logback:logback-classic:1.5.32'
+  implementation "io.micronaut:micronaut-http-server-netty:${pins.micronaut}"
+  implementation "io.micronaut:micronaut-jackson-databind:${pins.micronaut}"
+  implementation "io.micronaut:micronaut-graal:${pins.micronaut}"
+  annotationProcessor "io.micronaut:micronaut-inject-java:${pins.micronaut}"
+  annotationProcessor "io.micronaut:micronaut-graal:${pins.micronaut}"
+  runtimeOnly "ch.qos.logback:logback-classic:${pins.logback}"
 }
 
 application {

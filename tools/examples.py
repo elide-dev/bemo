@@ -22,6 +22,11 @@ STAGE = build.BUILD / "examples"
 
 def prepare():
   """Stage optimized native artifacts and the Java bindings; never publish."""
+  # Elide manifests can only read files inside their project.
+  for project in PROJECTS:
+    local = build.ROOT / "examples" / project / ".dev"
+    local.mkdir(exist_ok=True)
+    shutil.copy2(build.ROOT / "tools/versions.json", local / "versions.json")
   build.rust(release=True)
   # Bemo's version is stable across checkout edits, so invalidate only our staged
   # group's cache before Maven can reuse an older build of the same coordinates.
@@ -86,8 +91,11 @@ def compile_projects(builder="elide", projects=None):
                 "org.apache.maven.plugins:maven-dependency-plugin:3.9.0:build-classpath",
                 f"-Dmdep.outputFile={directory / 'target/runtime.classpath'}")
       continue
-    build.run(build.ELIDE, "-p", build.ROOT / "examples" / project, "install", "--slim", "--direct")
-    build.run(build.ELIDE, "-p", build.ROOT / "examples" / project, "build")
+    command = [build.ELIDE, "-p", build.ROOT / "examples" / project]
+    if project == "micronaut":
+      command.append("--allow-env=JAVA_HOME")
+    build.run(*command, "install", "--slim", "--direct")
+    build.run(*command, "build")
 
 
 def runtime_classpath(project, builder):

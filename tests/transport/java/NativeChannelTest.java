@@ -104,19 +104,18 @@ public final class NativeChannelTest {
       Thread peer =
           Thread.ofPlatform()
               .daemon()
-              .start(
-                  () -> {
-                    try (var connection = listener.accept()) {
-                      var bytes = java.nio.ByteBuffer.allocate(1);
-                      while (bytes.hasRemaining())
-                        if (connection.read(bytes) < 0) throw new java.io.EOFException();
-                      bytes.flip();
-                      while (bytes.hasRemaining()) connection.write(bytes);
-                      peerDone.complete(null);
-                    } catch (Throwable error) {
-                      peerDone.completeExceptionally(error);
-                    }
-                  });
+              .start(() -> {
+                try (var connection = listener.accept()) {
+                  var bytes = java.nio.ByteBuffer.allocate(1);
+                  while (bytes.hasRemaining())
+                    if (connection.read(bytes) < 0) throw new java.io.EOFException();
+                  bytes.flip();
+                  while (bytes.hasRemaining()) connection.write(bytes);
+                  peerDone.complete(null);
+                } catch (Throwable error) {
+                  peerDone.completeExceptionally(error);
+                }
+              });
       CompletableFuture<Integer> reply = new CompletableFuture<>();
       client =
           new Bootstrap()

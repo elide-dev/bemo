@@ -569,19 +569,18 @@ public final class FfmTransportNative implements TransportNative {
     socketReceiveNewResult =
         symbols
             .find("elide_transport_socket_receive_new_result")
-            .map(
-                symbol ->
-                    Linker.nativeLinker()
-                        .downcallHandle(
-                            symbol,
-                            FunctionDescriptor.of(
-                                ValueLayout.JAVA_INT,
-                                ValueLayout.JAVA_LONG,
-                                ValueLayout.JAVA_LONG,
-                                ValueLayout.JAVA_LONG,
-                                ValueLayout.JAVA_LONG,
-                                ValueLayout.JAVA_LONG,
-                                ValueLayout.ADDRESS)))
+            .map(symbol ->
+                Linker.nativeLinker()
+                    .downcallHandle(
+                        symbol,
+                        FunctionDescriptor.of(
+                            ValueLayout.JAVA_INT,
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.ADDRESS)))
             .orElse(null);
     socketSend =
         bind(
@@ -637,50 +636,47 @@ public final class FfmTransportNative implements TransportNative {
     socketSendInline =
         symbols
             .find("elide_transport_socket_send_inline")
-            .map(
-                symbol ->
-                    Linker.nativeLinker()
-                        .downcallHandle(
-                            symbol,
-                            FunctionDescriptor.of(
-                                ValueLayout.JAVA_LONG,
-                                ValueLayout.JAVA_LONG,
-                                ValueLayout.JAVA_LONG,
-                                ValueLayout.JAVA_LONG,
-                                ValueLayout.ADDRESS,
-                                ValueLayout.JAVA_LONG)))
+            .map(symbol ->
+                Linker.nativeLinker()
+                    .downcallHandle(
+                        symbol,
+                        FunctionDescriptor.of(
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.ADDRESS,
+                            ValueLayout.JAVA_LONG)))
             .orElse(null);
     socketSendInlineVectored =
         symbols
             .find("elide_transport_socket_send_inline_vectored")
-            .map(
-                symbol ->
-                    Linker.nativeLinker()
-                        .downcallHandle(
-                            symbol,
-                            FunctionDescriptor.of(
-                                ValueLayout.JAVA_LONG,
-                                ValueLayout.JAVA_LONG,
-                                ValueLayout.JAVA_LONG,
-                                ValueLayout.JAVA_LONG,
-                                ValueLayout.ADDRESS,
-                                ValueLayout.JAVA_INT)))
+            .map(symbol ->
+                Linker.nativeLinker()
+                    .downcallHandle(
+                        symbol,
+                        FunctionDescriptor.of(
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.ADDRESS,
+                            ValueLayout.JAVA_INT)))
             .orElse(null);
     socketSendGathered =
         symbols
             .find("elide_transport_socket_send_gathered")
-            .map(
-                symbol ->
-                    Linker.nativeLinker()
-                        .downcallHandle(
-                            symbol,
-                            FunctionDescriptor.of(
-                                ValueLayout.JAVA_LONG,
-                                ValueLayout.JAVA_LONG,
-                                ValueLayout.JAVA_LONG,
-                                ValueLayout.JAVA_LONG,
-                                ValueLayout.ADDRESS,
-                                ValueLayout.JAVA_INT)))
+            .map(symbol ->
+                Linker.nativeLinker()
+                    .downcallHandle(
+                        symbol,
+                        FunctionDescriptor.of(
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.ADDRESS,
+                            ValueLayout.JAVA_INT)))
             .orElse(null);
     socketClose =
         bind(
