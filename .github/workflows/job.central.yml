@@ -2,11 +2,16 @@ name: Publish Maven Central artifacts
 on:
   workflow_call:
     inputs:
+      resume_run:
+        description: Previous main release or Central workflow run ID to resume
+        required: false
+        type: string
       version:
         description: Immutable GitHub release version
         required: true
         type: string
 permissions:
+  actions: read
   contents: read
 jobs:
   central:
@@ -31,6 +36,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/publish_central.py fetch --version "$CENTRAL_VERSION" --source build/central/release
+      - name: Restore the deployment record from a trusted main run
+        if: inputs.resume_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESUME_RUN: ${{ inputs.resume_run }}
+        run: |
+          set -euo pipefail
+          [[ "$RESUME_RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RESUME_RUN" |
+            jq -e '.head_branch == "main" and .status == "completed" and
+              ((.event == "push" and .path == ".github/workflows/on.push.yml") or
+               (.event == "workflow_dispatch" and .path == ".github/workflows/on.central.yml"))' >/dev/null
+          gh run download "$RESUME_RUN" -n "central-$CENTRAL_VERSION-$RESUME_RUN" -D "$RUNNER_TEMP/previous"
+          cp "$RUNNER_TEMP/previous/deployment.json" build/central/deployment.json
       - name: Import the release PGP key
         env:
           BEMO_PGP_PRIVATE_KEY: ${{ secrets.BEMO_PGP_PRIVATE_KEY }}

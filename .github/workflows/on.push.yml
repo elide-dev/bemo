@@ -49,3 +49,4 @@ jobs:
       version: ${{ needs.release.outputs.version }}
     permissions:
       contents: read
+      actions: read

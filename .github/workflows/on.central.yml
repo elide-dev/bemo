@@ -2,17 +2,26 @@ name: Publish Maven Central
 on:
   workflow_dispatch:
     inputs:
+      resume_run:
+        description: Previous main release or Central workflow run ID to resume
+        required: false
+        type: string
       version:
         description: Existing immutable GitHub release version (without v)
         required: true
         type: string
   workflow_call:
     inputs:
+      resume_run:
+        description: Previous main release or Central workflow run ID to resume
+        required: false
+        type: string
       version:
         description: Immutable GitHub release version
         required: true
         type: string
 permissions:
+  actions: read
   contents: read
 concurrency:
   group: maven-central-${{ inputs.version }}
@@ -23,5 +32,7 @@ jobs:
     secrets: inherit
     with:
       version: ${{ inputs.version }}
+      resume_run: ${{ inputs.resume_run }}
     permissions:
+      actions: read
       contents: read

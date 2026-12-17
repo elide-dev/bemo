@@ -183,7 +183,19 @@ def publish(deployment):
   state = status(deployment)
   if state.get("deploymentState") != "VALIDATED":
     raise RuntimeError("Central deployment must be VALIDATED before publishing: " + json.dumps(state))
-  request("/deployment/" + deployment)
+  try:
+    request("/deployment/" + deployment)
+  except urllib.error.HTTPError as error:
+    if error.code != 400:
+      raise
+    # Only expose the Portal diagnostic, never raw headers or request data.
+    try:
+      body = json.loads(error.read(8192))
+    except ValueError:
+      raise error from None
+    reason = next((body[k] for k in ("detail", "message", "error", "title")
+                   if isinstance(body, dict) and isinstance(body.get(k), str)), "Bad Request")
+    raise RuntimeError("Central rejected publication (400): " + ascii(reason[:500])) from error
 
 
 def wait(deployment, target, timeout=1800, interval=15):
