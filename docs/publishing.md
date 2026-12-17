@@ -247,7 +247,7 @@ Configure these in the protected GitHub `release` environment:
 The workflow authenticates the release artifacts and signs them, then calls
 `tools/publish_central.py deploy`. It checks for an existing Central version
 first and verifies every artifact rather than uploading it again. New versions
-use a user-managed deployment: wait for validation, check all four module
+use a user-managed deployment: wait for validation, check the expected module
 coordinates, request publication, wait for `PUBLISHED`, then verify the public
 bytes. A local `deployment.json` records the UUID and artifact hashes before
 polling, so interrupted validation can resume without another upload. It preserves the signed bundle, source
@@ -255,7 +255,13 @@ manifest, deployment record and state reports as `central-<version>-<run-id>` fo
 90 days, including on failure. It deletes the imported private key afterward.
 PR and main verification do not receive these credentials or run this job.
 
-If validation or publication fails after upload, download the saved evidence
+If validation or publication fails after upload, dispatch Publish Maven Central
+on main with the same version and the previous run ID in `resume_run`. The job
+restores only the deployment record from a completed main push or manual
+Central run. It checks the recorded POM and JAR hashes against a fresh bundle
+from the immutable release before resuming. A missing record fails the job.
+
+For local recovery, download the saved evidence
 and rerun `deploy` with its signed ZIP and sibling `deployment.json`, or use
 `status`, `wait`, and `publish` with the saved UUID. A retry of the original
 main release revision can recover Central after GitHub publication: the release

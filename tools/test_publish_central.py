@@ -126,6 +126,15 @@ class CentralPublishingTest(unittest.TestCase):
           with self.assertRaisesRegex(RuntimeError, "differs"):
             central.verify_remote(bundle, "0.2.0")
 
+  def test_publish_reports_only_portal_diagnostic(self):
+    body = io.BytesIO(b'{"message":"Publishing unavailable","trace":"private"}')
+    error = urllib.error.HTTPError("https://example.invalid", 400, "Bad Request", {}, body)
+    with patch.object(central, "status", return_value={"deploymentState": "VALIDATED"}), \
+         patch.object(central, "request", side_effect=error):
+      with self.assertRaisesRegex(RuntimeError, "Publishing unavailable") as failure:
+        central.publish("28570f16-da32-4c14-bd2e-c1acc0782365")
+      self.assertNotIn("private", str(failure.exception))
+
   def test_publication_requires_validated_deployment(self):
     deployment = "28570f16-da32-4c14-bd2e-c1acc0782365"
     for state in ("PENDING", "FAILED", "PUBLISHED", "VALIDATED"):
