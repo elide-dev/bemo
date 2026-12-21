@@ -3,7 +3,7 @@ description: Stock OpenJDK load generator and GraalVM Native Image server compil
 runs:
   using: composite
   steps:
-    - uses: ./.github/actions/setup
+    - uses: $/.github/actions/setup
     - name: Retain stock OpenJDK for the comparator and load generator
       shell: bash
       run: echo "BEMO_BENCH_JAVA=$JAVA_HOME/bin/java" >> "$GITHUB_ENV"

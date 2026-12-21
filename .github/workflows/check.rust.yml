@@ -41,7 +41,7 @@ jobs:
         if: runner.os == 'Linux'
         run: '"$(mise which cargo-deny)" --locked --workspace check'
       - name: Install Nextest
-        uses: ./.github/actions/setup-cargo-tools
+        uses: $/.github/actions/setup-cargo-tools
         with:
           tools: nextest
       - run: cargo fmt --all --check
@@ -81,7 +81,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install Nextest
-        uses: ./.github/actions/setup-cargo-tools
+        uses: $/.github/actions/setup-cargo-tools
         with:
           tools: nextest
       - run: rustup target add x86_64-unknown-linux-musl

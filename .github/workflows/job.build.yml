@@ -33,7 +33,7 @@ jobs:
           done
           sudo rm -rf "$HOME/Library/Android" /usr/local/share/dotnet "$HOME/.dotnet" "$HOME/.ghcup"
           df -h /
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
       - name: Read native toolchain version
         id: native-version
         run: python3 -c 'import json; print("version=" + json.load(open("tools/versions.json"))["llvm"]["toolchain_version"])' >> "$GITHUB_OUTPUT"
