@@ -72,7 +72,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/signed-release-assets
+      - uses: $/.github/actions/signed-release-assets
         with:
           signatures: ${{ needs.sign.outputs.artifact }}
       - name: Attach the qualified downloads and signatures to the draft
@@ -94,7 +94,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/signed-release-assets
+      - uses: $/.github/actions/signed-release-assets
         with:
           signatures: ${{ needs.sign.outputs.artifact }}
       - name: Confirm the draft holds exactly the verified bytes, then publish

@@ -27,7 +27,7 @@ jobs:
         with:
           version: '2026.12.10'
       # Keep the stock JVM test matrix authoritative after Mise's development JDK.
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           java: ${{ matrix.java }}
       - name: Check
