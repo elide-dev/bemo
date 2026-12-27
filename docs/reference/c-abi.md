@@ -9,7 +9,7 @@ every constant, record, and function with the contract text from the headers.
 
 ## Bemo metadata and native allocation
 
-Header: [`include/bemo.h`](../../include/bemo.h). 5 functions.
+Header: [`include/bemo.h`](../../include/bemo.h). 6 functions.
 
 Query the metadata ABI before resolving anything else. Capabilities are additive bits; unknown bits must be ignored.
 
@@ -21,6 +21,7 @@ Query the metadata ABI before resolving anything else. Capabilities are additive
 | `BEMO_CAP_TRANSPORT_V3` | `UINT64_C(1)` |
 | `BEMO_CAP_NATIVE_ALLOC` | `UINT64_C(2)` |
 | `BEMO_CAP_HTTP1_COMPLETE_CREDIT` | `UINT64_C(4)` |
+| `BEMO_CAP_HTTP2_DATA_HEADER` | `UINT64_C(8)` |
 
 ### Functions
 
@@ -62,6 +63,14 @@ Bytes allocated by bemo_alloc and not yet freed, process-wide.
 
 ```c
 uint64_t bemo_alloc_live(void);
+```
+
+#### `bemo_http2_data_header`
+
+BEMO_CAP_HTTP2_DATA_HEADER. Peek at the first nine bytes at a frame boundary, on any thread. Borrow only those bytes during the call. No payload is required. Return zero for NULL, short input, non-DATA, flags other than 0 or END_STREAM, or stream ID zero after masking the reserved bit. Otherwise return (payload_length << 32) | (end_stream << 31) | stream_id. The caller enforces negotiated size limits, stream state, payload availability and flow control.
+
+```c
+uint64_t bemo_http2_data_header(const uint8_t *data, uint64_t length);
 ```
 
 ## Elide transport ABI 3

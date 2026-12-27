@@ -11,6 +11,9 @@ public interface TransportNative {
   /** {@code bemo_alloc} and {@code bemo_free} allocate from the transport's own allocator. */
   long CAP_NATIVE_ALLOC = 2;
 
+  /** Stateless HTTP/2 DATA header decoding. */
+  long CAP_HTTP2_DATA_HEADER = 8;
+
   /**
    * Queries the native ABI.
    *

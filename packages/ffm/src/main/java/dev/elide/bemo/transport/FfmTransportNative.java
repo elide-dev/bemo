@@ -125,6 +125,7 @@ public final class FfmTransportNative implements TransportNative {
   private final @Nullable MethodHandle nativeAlloc;
   private final @Nullable MethodHandle nativeFree;
   private final @Nullable MethodHandle nativeAllocLive;
+  private final @Nullable MethodHandle http2DataHeader;
   private volatile @Nullable EngineBindings engine;
 
   @Override
@@ -279,7 +280,7 @@ public final class FfmTransportNative implements TransportNative {
     if (ValueLayout.ADDRESS.byteSize() != 8)
       throw new UnsupportedOperationException("64-bit JVM required");
     SymbolLookup symbols = SymbolLookup.libraryLookup(library, Arena.global());
-    boolean complete = false;
+    long bits = 0;
     var capabilitySymbol = symbols.find("bemo_capabilities");
     if (capabilitySymbol.isPresent()) {
       try {
@@ -287,12 +288,25 @@ public final class FfmTransportNative implements TransportNative {
             Linker.nativeLinker()
                 .downcallHandle(
                     capabilitySymbol.get(), FunctionDescriptor.of(ValueLayout.JAVA_LONG));
-        complete = ((long) capabilities.invokeExact() & CAP_HTTP1_COMPLETE_CREDIT) != 0;
+        bits = (long) capabilities.invokeExact();
       } catch (Throwable error) {
         throw failure(error);
       }
     }
-    completeHttp1 = complete;
+    completeHttp1 = (bits & CAP_HTTP1_COMPLETE_CREDIT) != 0;
+    http2DataHeader =
+        (bits & CAP_HTTP2_DATA_HEADER) == 0
+            ? null
+            : symbols
+                .find("bemo_http2_data_header")
+                .map(symbol ->
+                    Linker.nativeLinker()
+                        .downcallHandle(
+                            symbol,
+                            FunctionDescriptor.of(
+                                ValueLayout.JAVA_LONG, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG),
+                            Linker.Option.critical(false)))
+                .orElse(null);
     version = bind(symbols, "abi_version", ValueLayout.JAVA_INT);
     if (version() != TransportNative.ABI_VERSION)
       throw new IllegalArgumentException("Unsupported transport ABI version");
@@ -597,38 +611,23 @@ public final class FfmTransportNative implements TransportNative {
     MethodHandle alloc = null;
     MethodHandle free = null;
     MethodHandle live = null;
-    var capabilities = symbols.find("bemo_capabilities");
     var allocSymbol = symbols.find("bemo_alloc");
     var freeSymbol = symbols.find("bemo_free");
     var liveSymbol = symbols.find("bemo_alloc_live");
-    if (capabilities.isPresent()
+    if ((bits & CAP_NATIVE_ALLOC) != 0
         && allocSymbol.isPresent()
         && freeSymbol.isPresent()
         && liveSymbol.isPresent()) {
       Linker linker = Linker.nativeLinker();
-      long bits;
-      try {
-        bits =
-            (long)
-                linker
-                    .downcallHandle(
-                        capabilities.get(), FunctionDescriptor.of(ValueLayout.JAVA_LONG))
-                    .invokeExact();
-      } catch (Throwable error) {
-        throw failure(error);
-      }
-      if ((bits & CAP_NATIVE_ALLOC) != 0) {
-        alloc =
-            linker.downcallHandle(
-                allocSymbol.get(),
-                FunctionDescriptor.of(ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG));
-        free =
-            linker.downcallHandle(
-                freeSymbol.get(),
-                FunctionDescriptor.ofVoid(ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG));
-        live =
-            linker.downcallHandle(liveSymbol.get(), FunctionDescriptor.of(ValueLayout.JAVA_LONG));
-      }
+      alloc =
+          linker.downcallHandle(
+              allocSymbol.get(),
+              FunctionDescriptor.of(ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG));
+      free =
+          linker.downcallHandle(
+              freeSymbol.get(),
+              FunctionDescriptor.ofVoid(ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG));
+      live = linker.downcallHandle(liveSymbol.get(), FunctionDescriptor.of(ValueLayout.JAVA_LONG));
     }
     nativeAlloc = alloc;
     nativeFree = free;
@@ -1211,6 +1210,22 @@ public final class FfmTransportNative implements TransportNative {
         .reinterpret(size)
         .asByteBuffer()
         .order(java.nio.ByteOrder.BIG_ENDIAN);
+  }
+
+  @Override
+  public boolean supportsHttp2DataHeader() {
+    return http2DataHeader != null;
+  }
+
+  @Override
+  public long http2DataHeader(ByteBuffer input) {
+    MethodHandle decode = http2DataHeader;
+    if (decode == null || !input.isDirect() || input.remaining() < 9) return 0;
+    try {
+      return (long) decode.invokeExact(MemorySegment.ofBuffer(input), 9L);
+    } catch (Throwable error) {
+      throw failure(error);
+    }
   }
 
   @Override

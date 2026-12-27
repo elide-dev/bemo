@@ -12,6 +12,7 @@ public final class TransportAbiTest {
 
   public static void verify(TransportNative api) throws Exception {
     check(api.version() == 3 && TransportNative.ABI_VERSION == 3, "ABI version");
+    http2DataHeader(api);
     long owner = api.ownerNew(16);
     long buffer = api.bufferNew(owner, 16);
     check(owner != 0 && buffer != 0, "allocation");
@@ -57,6 +58,31 @@ public final class TransportAbiTest {
     NativeHttpBodyTest.verify(api);
     NativeGzipTest.verify(api);
     System.out.println("Transport ABI checks passed");
+  }
+
+  private static void http2DataHeader(TransportNative api) {
+    check(api.supportsHttp2DataHeader(), "HTTP/2 DATA header capability");
+    byte[] header = {0x12, 0x34, 0x56, 0, 1, (byte) 0x81, 0x23, 0x45, 0x67};
+    check(api.http2DataHeader(ByteBuffer.wrap(header)) == 0, "heap buffer fallback");
+    ByteBuffer input = ByteBuffer.allocateDirect(11).position(1).put(header).flip().position(1);
+    ByteBuffer view = input.asReadOnlyBuffer().order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    for (int length = 0; length < 9; length++) {
+      view.limit(1 + length);
+      check(api.http2DataHeader(view) == 0 && view.position() == 1, "partial header");
+    }
+    view.limit(10);
+    check(api.http2DataHeader(view) == 0x0012_3456_8123_4567L, "unaligned DATA with END_STREAM");
+    check(view.position() == 1 && view.limit() == 10 && view.equals(input), "borrowed header");
+    input.put(5, (byte) 0);
+    check(api.http2DataHeader(view) == 0x0012_3456_0123_4567L, "reserved stream bit masked");
+    input.put(5, (byte) 8);
+    check(api.http2DataHeader(view) == 0, "padded DATA fallback");
+    input.put(5, (byte) 0).put(4, (byte) 1);
+    check(api.http2DataHeader(view) == 0, "HEADERS fallback");
+    input.putInt(1, 0).putInt(6, Integer.MIN_VALUE);
+    check(api.http2DataHeader(view) == 0, "reserved bit alone is stream zero");
+    input.putInt(6, 1);
+    check(api.http2DataHeader(view) == 1, "empty DATA on stream one");
   }
 
   private static void concurrentViews(TransportNative api) throws Exception {

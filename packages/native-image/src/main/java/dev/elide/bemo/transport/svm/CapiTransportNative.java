@@ -8,6 +8,7 @@ package dev.elide.bemo.transport.svm;
 import dev.elide.bemo.svm.generated.BemoNatives;
 import dev.elide.bemo.transport.TransportNative;
 import java.lang.foreign.MemorySegment;
+import java.lang.ref.Reference;
 import java.nio.ByteBuffer;
 import java.util.List;
 import org.graalvm.nativeimage.CurrentIsolate;
@@ -30,12 +31,28 @@ import org.jspecify.annotations.Nullable;
 @CContext(CapiTransportNative.Headers.class)
 @CLibrary(value = "bemo_ffi", requireStatic = true)
 public final class CapiTransportNative implements TransportNative {
-  private final boolean completeHttp1 =
-      (BemoNatives.bemo_capabilities() & CAP_HTTP1_COMPLETE_CREDIT) != 0;
+  private final long capabilities = BemoNatives.bemo_capabilities();
 
   @Override
   public boolean supportsCompleteHttp1Responses() {
-    return completeHttp1;
+    return (capabilities & CAP_HTTP1_COMPLETE_CREDIT) != 0;
+  }
+
+  @Override
+  public boolean supportsHttp2DataHeader() {
+    return (capabilities & CAP_HTTP2_DATA_HEADER) != 0;
+  }
+
+  @Override
+  public long http2DataHeader(ByteBuffer input) {
+    if (!supportsHttp2DataHeader() || !input.isDirect() || input.remaining() < 9) return 0;
+    MemorySegment bytes = MemorySegment.ofBuffer(input);
+    if (!bytes.scope().isAlive() || !bytes.isAccessibleBy(Thread.currentThread())) return 0;
+    try {
+      return BemoNatives.bemo_http2_data_header(WordFactory.pointer(bytes.address()), 9);
+    } finally {
+      Reference.reachabilityFence(input);
+    }
   }
 
   public static int servingHelperStart(long token) {
@@ -484,7 +501,7 @@ public final class CapiTransportNative implements TransportNative {
 
   @Override
   public boolean supportsNativeAllocation() {
-    return (BemoNatives.bemo_capabilities() & CAP_NATIVE_ALLOC) != 0;
+    return (capabilities & CAP_NATIVE_ALLOC) != 0;
   }
 
   @Override

@@ -52,6 +52,32 @@ and friends. Writes are collected into bounded batches, and on Unix backends an
 eligible write can complete during the call. See [I/O ownership](../transport-io.md)
 for the precise send and receive rules.
 
+## HTTP/2 DATA headers
+
+Frame readers that already own HTTP/2 connection state can use the optional
+`TransportNative.http2DataHeader` probe. It works on plaintext HTTP/2 bytes,
+including bytes delivered after TLS decryption. Call it at a known frame
+boundary. A Netty pipeline keeps its existing reader unless explicitly adapted.
+
+```java
+long header = 0;
+if (transport.supportsHttp2DataHeader() && input.readableBytes() >= 9
+    && input.isDirect() && input.nioBufferCount() == 1) {
+  header = transport.http2DataHeader(input.internalNioBuffer(input.readerIndex(), 9));
+}
+```
+
+Zero leaves the ordinary reader in charge, including padded frames and flags the
+probe does not recognize. Otherwise `header >>> 32` is the payload length,
+`(header & 0x80000000L) != 0` is END_STREAM and `(int) (header & 0x7fffffffL)`
+is the stream ID. The probe borrows the first nine bytes at the current position
+and consumes nothing. Keep the storage alive and stable until it returns.
+
+A successful probe does not imply the payload has arrived. Enforce the negotiated
+frame limit before advancing, and retain the reader's normal checks for pending
+CONTINUATION, stream state, payload availability and flow control. HPACK, trailers
+and gRPC message framing stay with the existing protocol handlers.
+
 ## TLS
 
 There are two independent ways to use Bemo's Rustls/AWS-LC TLS:
