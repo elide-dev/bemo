@@ -108,6 +108,33 @@ and releases buffers correctly on any thread. It uses Netty 4.2's
 qualifies. `NativeByteBufAllocator` remains the choice when allocations must be
 charged to a transport owner's budget.
 
+### Supplying storage for selected channels
+
+If the application owns a native allocator, implement
+`NativeDirectByteBufAllocator.Backend` and pass it to `withBackend`. Only
+channels using this allocator draw their direct buffers from the backend.
+Bemo's transport and other allocators keep their existing allocation paths.
+
+```java
+var allocator = NativeDirectByteBufAllocator.withBackend(backend);
+bootstrap.childOption(ChannelOption.ALLOCATOR, allocator);
+```
+
+The backend must support concurrent calls and releases on a different thread.
+
+- `allocate(size)` receives a positive byte count. Return the address of
+  writable storage or zero to signal allocation failure.
+- `view(address, size)` must return a writable direct `ByteBuffer` over those
+  exact bytes, with position zero and both limit and capacity equal to `size`.
+  It borrows the storage and must never free it. The adapter sets big-endian
+  byte order for Netty.
+- `free(address, size)` receives the original address and size once, including
+  when creating the view fails. Keep the memory valid until this call. Pair
+  allocation and release through the same allocator instance, for example
+  `mi_zalloc` and `mi_free` from the same copy of mimalloc.
+- `liveBytes()` reports outstanding bytes for the backend. The allocator's
+  `nativeAllocatedBytes()` returns this value.
+
 ## Native Image
 
 Link Bemo's exports from Elide's static library and use
