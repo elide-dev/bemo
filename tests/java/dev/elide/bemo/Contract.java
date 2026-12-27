@@ -6,10 +6,12 @@ public final class Contract {
 
   public static void verify(TransportNative transport) {
     transport.requireCompatible();
+    long expectedCapabilities =
+        TransportNative.CAP_TRANSPORT_V3
+            | TransportNative.CAP_NATIVE_ALLOC
+            | TransportNative.CAP_HTTP2_DATA_HEADER;
     if (transport.abiVersion() != 1
-        || (transport.capabilities()
-                & (TransportNative.CAP_TRANSPORT_V3 | TransportNative.CAP_NATIVE_ALLOC))
-            != (TransportNative.CAP_TRANSPORT_V3 | TransportNative.CAP_NATIVE_ALLOC)) {
+        || (transport.capabilities() & expectedCapabilities) != expectedCapabilities) {
       throw new AssertionError("Unexpected metadata ABI or transport capabilities");
     }
     TransportNative incompatible =

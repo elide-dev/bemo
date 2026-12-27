@@ -39,7 +39,12 @@ static void run(void *(*body)(void *)) {
 
 int main(void) {
   assert(bemo_abi_version() == BEMO_ABI_VERSION);
-  assert(bemo_capabilities() == (BEMO_CAP_TRANSPORT_V3 | BEMO_CAP_NATIVE_ALLOC | BEMO_CAP_HTTP1_COMPLETE_CREDIT));
+  assert(bemo_capabilities() == (BEMO_CAP_TRANSPORT_V3 | BEMO_CAP_NATIVE_ALLOC | BEMO_CAP_HTTP1_COMPLETE_CREDIT |
+                                 BEMO_CAP_HTTP2_DATA_HEADER));
+  const uint8_t frame[] = {0xff, 0xff, 0xff, 0, 1, 0xff, 0xff, 0xff, 0xff};
+  assert(bemo_http2_data_header(NULL, 9) == 0);
+  assert(bemo_http2_data_header(frame, 8) == 0);
+  assert(bemo_http2_data_header(frame, sizeof frame) == UINT64_C(0x00ffffffffffffff));
   uint64_t live = bemo_alloc_live();
   run(allocate);
   assert(bemo_alloc_live() == live + (uint64_t)THREADS * BLOCKS * SIZE);

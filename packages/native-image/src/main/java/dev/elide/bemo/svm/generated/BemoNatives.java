@@ -27,7 +27,7 @@ public final class BemoNatives {
   private BemoNatives() {}
 
   public static final String ABI_FINGERPRINT =
-      "d05fb470dc23789bc2d61fc9fa8d8b68e570e525c853776bc9ab373b31fe29cd";
+      "49bf3a91fd031cbd1efbc1fb670ef9a1e5492791191236ca834dd04b84931024";
   public static final int BINDING_ABI_VERSION = 2;
 
   /**
@@ -35,7 +35,7 @@ public final class BemoNatives {
    * query resolves every @CConstant of this class, so mixing generations fails the build. Never
    * called; it costs the image nothing.
    */
-  @CConstant("BEMO_SEAM_ABI_d05fb470dc23789bc2d61fc9fa8d8b68e570e525c853776bc9ab373b31fe29cd")
+  @CConstant("BEMO_SEAM_ABI_49bf3a91fd031cbd1efbc1fb670ef9a1e5492791191236ca834dd04b84931024")
   static native int seamHeaderCheck();
 
   public interface bemo_abi_version_Leaf extends CFunctionPointer {
@@ -63,6 +63,15 @@ public final class BemoNatives {
         mayBeInlined = true)
     @InvokeCFunctionPointer(transition = CFunction.Transition.NO_TRANSITION)
     long invoke();
+  }
+
+  public interface bemo_http2_data_header_Leaf extends CFunctionPointer {
+    @AlwaysInline("Myna binding ABI 2 native leaf")
+    @Uninterruptible(
+        reason = "Bounded primitive/word native leaf; no Java reentry",
+        mayBeInlined = true)
+    @InvokeCFunctionPointer(transition = CFunction.Transition.NO_TRANSITION)
+    long invoke(CCharPointer data, long length);
   }
 
   public interface elide_transport_abi_version_Leaf extends CFunctionPointer {
@@ -154,6 +163,8 @@ public final class BemoNatives {
         CGlobalDataFactory.forSymbol("bemo_alloc_live");
     static final CGlobalData<bemo_capabilities_Leaf> bemo_capabilities =
         CGlobalDataFactory.forSymbol("bemo_capabilities");
+    static final CGlobalData<bemo_http2_data_header_Leaf> bemo_http2_data_header =
+        CGlobalDataFactory.forSymbol("bemo_http2_data_header");
     static final CGlobalData<elide_transport_abi_version_Leaf> elide_transport_abi_version =
         CGlobalDataFactory.forSymbol("elide_transport_abi_version");
     static final CGlobalData<elide_transport_http_header_count_Leaf>
@@ -375,6 +386,14 @@ public final class BemoNatives {
   /** The linked address of bemo_free, for a symbol handed to native code rather than called. */
   public static CFunctionPointer bemo_free_address() {
     return MynaSymbols.bemo_free.get();
+  }
+
+  /**
+   * The linked address of bemo_http2_data_header, for a symbol handed to native code rather than
+   * called.
+   */
+  public static CFunctionPointer bemo_http2_data_header_address() {
+    return MynaSymbols.bemo_http2_data_header.get();
   }
 
   /**
@@ -1129,6 +1148,11 @@ public final class BemoNatives {
   }
 
   /** Runtime address: never initialized in the build host. */
+  private static final class bemo_http2_data_header_Binding {
+    static final bemo_http2_data_header_Leaf ADDRESS = MynaSymbols.bemo_http2_data_header.get();
+  }
+
+  /** Runtime address: never initialized in the build host. */
   private static final class elide_transport_abi_version_Binding {
     static final elide_transport_abi_version_Leaf ADDRESS =
         MynaSymbols.elide_transport_abi_version.get();
@@ -1304,6 +1328,17 @@ public final class BemoNatives {
 
   @CFunction(value = "bemo_free")
   public static native void bemo_free(VoidPointer pointer, long size);
+
+  /** Resolve before entering an uninterruptible caller; retain the linked library. */
+  @AlwaysInline("Myna native leaf address")
+  public static bemo_http2_data_header_Leaf bemo_http2_data_headerLeafPointer() {
+    return bemo_http2_data_header_Binding.ADDRESS;
+  }
+
+  @AlwaysInline("Myna native leaf call")
+  public static long bemo_http2_data_header(CCharPointer data, long length) {
+    return MynaSymbols.bemo_http2_data_header.get().invoke(data, length);
+  }
 
   /** Resolve before entering an uninterruptible caller; retain the linked library. */
   @AlwaysInline("Myna native leaf address")

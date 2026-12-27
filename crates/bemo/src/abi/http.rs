@@ -34,6 +34,31 @@ use tls_socket::TlsSocket;
 #[path = "http_events.rs"]
 mod events;
 
+/// Peek at one unpadded HTTP/2 DATA header. The caller owns frame limits, payload and stream state.
+/// Returns length in bits 32..55, END_STREAM in bit 31 and stream ID in bits 0..30, or zero to
+/// delegate the untouched input to the caller's ordinary frame reader.
+///
+/// # Safety
+/// For non-null `data` and `length >= 9`, the first nine bytes must be readable during the call.
+pub unsafe fn bemo_http2_data_header(data: *const u8, length: u64) -> u64 {
+  use crate::http::h2::{DATA, END_STREAM};
+
+  if length < 9 || data.is_null() {
+    return 0;
+  }
+  // SAFETY: The caller provides nine readable bytes. A byte array has alignment one.
+  let [a, b, c, kind, flags, d, e, f, g] = unsafe { data.cast::<[u8; 9]>().read() };
+  if kind != DATA || flags & !END_STREAM != 0 {
+    return 0;
+  }
+  let stream = u32::from_be_bytes([d, e, f, g]) & 0x7fff_ffff;
+  if stream == 0 {
+    return 0;
+  }
+  let payload = u32::from_be_bytes([0, a, b, c]);
+  (u64::from(payload) << 32) | (u64::from(flags) << 31) | u64::from(stream)
+}
+
 // Address alignment and common pointer prefixes defeat identity hashing's bucket/fingerprint bits.
 type AddressMap<V> = HashMap<u64, V, BuildHasherDefault<AddressHasher>>;
 

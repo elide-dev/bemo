@@ -5,6 +5,9 @@
 int main(void) {
   assert(bemo_abi_version() == BEMO_ABI_VERSION);
   assert(elide_transport_abi_version() == 3);
+  assert((bemo_capabilities() & BEMO_CAP_HTTP2_DATA_HEADER) != 0);
+  const uint8_t frame[] = {0, 0, 0, 0, 1, 0x80, 0, 0, 1};
+  assert(bemo_http2_data_header(frame, sizeof frame) == UINT64_C(0x80000001));
   uint64_t owner = elide_transport_owner_new(4096);
   assert(owner != 0);
   uint64_t buffer = elide_transport_buffer_new(owner, 128);

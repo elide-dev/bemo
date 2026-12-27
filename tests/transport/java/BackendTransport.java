@@ -34,6 +34,16 @@ class BackendTransport implements TransportNative {
   }
 
   @Override
+  public boolean supportsHttp2DataHeader() {
+    return delegate.supportsHttp2DataHeader();
+  }
+
+  @Override
+  public long http2DataHeader(ByteBuffer input) {
+    return delegate.http2DataHeader(input);
+  }
+
+  @Override
   public long gzipNew(long workload, int level) {
     return delegate.gzipNew(workload, level);
   }

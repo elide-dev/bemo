@@ -34,6 +34,11 @@ end
 import bemo_alloc_live symbol=bemo_alloc_live return=u64 error=no_failure native_leaf=true@explicit_contract
 end
 
+import bemo_http2_data_header symbol=bemo_http2_data_header return=u64 error=no_failure native_leaf=true@explicit_contract
+  param data type=ptr<u8> nullable=true ownership=borrowed access=read
+  param length type=u64
+end
+
 import elide_transport_abi_version symbol=elide_transport_abi_version return=u32 error=no_failure native_leaf=true@explicit_contract
 end
 

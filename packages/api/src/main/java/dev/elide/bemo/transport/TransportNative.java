@@ -36,6 +36,28 @@ public interface TransportNative {
   /** Optional metadata capability for one physical completion of a complete HTTP/1 response. */
   long CAP_HTTP1_COMPLETE_CREDIT = 4;
 
+  /** Optional stateless HTTP/2 DATA header decoder. */
+  long CAP_HTTP2_DATA_HEADER = dev.elide.bemo.TransportNative.CAP_HTTP2_DATA_HEADER;
+
+  /** Whether the binding can inspect a direct buffer with {@link #http2DataHeader}. */
+  default boolean supportsHttp2DataHeader() {
+    return false;
+  }
+
+  /**
+   * Peek at nine bytes at the current position of a direct buffer, leaving its state unchanged.
+   * Keep the storage readable and stable until return. A nonzero result packs the payload length in
+   * bits 32–55, END_STREAM in bit 31 and the stream ID in bits 0–30. Zero delegates the untouched
+   * input to the ordinary reader, including short or heap buffers, unsupported bindings, non-DATA
+   * frames, flags other than 0 or END_STREAM and stream ID zero.
+   *
+   * <p>The caller must enforce its negotiated frame limit and all stream and connection rules. The
+   * payload need not be present yet.
+   */
+  default long http2DataHeader(ByteBuffer input) {
+    return 0;
+  }
+
   /** Legacy backends keep the streaming response protocol. */
   default boolean supportsCompleteHttp1Responses() {
     return false;

@@ -3,9 +3,12 @@ import dev.elide.bemo.transport.NativeDirectByteBufAllocator;
 import dev.elide.bemo.transport.TransportNative;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.CompositeByteBuf;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -27,7 +30,7 @@ public final class NativeDirectAllocatorTest {
     var view = api.nativeView(address, 4096);
     // Netty's NIO-backed buffers (used when Unsafe is unavailable, as in Native Image) need
     // Java's default order; a native-order view silently byte-swaps across reallocation.
-    if (view.order() != java.nio.ByteOrder.BIG_ENDIAN)
+    if (view.order() != ByteOrder.BIG_ENDIAN)
       throw new AssertionError("native views must be big-endian, got " + view.order());
     view.putLong(4088, 0x0123456789abcdefL);
     if (view.getLong(4088) != 0x0123456789abcdefL) throw new AssertionError("view lost bytes");
@@ -36,6 +39,18 @@ public final class NativeDirectAllocatorTest {
     api.nativeFree(0, 4096);
     if (api.nativeAllocate(0) != 0) throw new AssertionError("zero-byte allocation");
 
+    verifyBuffers(allocator);
+    var backend = new TrackingBackend(api);
+    var custom = NativeDirectByteBufAllocator.withBackend(backend);
+    verifyBuffers(custom);
+    verifyFailures(custom, backend);
+    if (allocator.nativeAllocatedBytes() != baseline)
+      throw new AssertionError("custom allocator leaked native storage");
+  }
+
+  private static void verifyBuffers(NativeDirectByteBufAllocator allocator)
+      throws InterruptedException {
+    long baseline = allocator.nativeAllocatedBytes();
     // Growth reallocates through the native allocator and preserves contents.
     ByteBuf buffer = allocator.directBuffer(8, 1 << 20);
     if (!buffer.isDirect()) throw new AssertionError("expected a direct buffer");
@@ -104,6 +119,70 @@ public final class NativeDirectAllocatorTest {
       throw new AssertionError(
           "native allocations leaked: " + (allocator.nativeAllocatedBytes() - baseline) + " bytes");
     System.out.println("Netty direct buffers through Bemo's native allocator passed: " + kind);
+  }
+
+  private static void verifyFailures(
+      NativeDirectByteBufAllocator allocator, TrackingBackend backend) {
+    ByteBuf original = allocator.directBuffer(8).writeLong(123);
+    try {
+      backend.readOnly = true;
+      try {
+        original.capacity(64);
+        throw new AssertionError("accepted a read-only view");
+      } catch (IllegalArgumentException expected) {
+        if (allocator.nativeAllocatedBytes() != 8 || original.getLong(0) != 123)
+          throw new AssertionError("failed growth leaked storage or lost the original buffer");
+      }
+    } finally {
+      original.release();
+    }
+    backend.readOnly = false;
+    backend.outOfMemory = true;
+    try {
+      allocator.directBuffer(8);
+      throw new AssertionError("accepted a null address");
+    } catch (OutOfMemoryError expected) {
+      if (allocator.nativeAllocatedBytes() != 0) throw new AssertionError("leaked allocation");
+    }
+  }
+
+  /** Check address and size pairing independently of Bemo's process-wide accounting. */
+  private static final class TrackingBackend implements NativeDirectByteBufAllocator.Backend {
+    private final TransportNative api;
+    private final ConcurrentHashMap<Long, Integer> allocations = new ConcurrentHashMap<>();
+    private boolean readOnly;
+    private boolean outOfMemory;
+
+    TrackingBackend(TransportNative api) {
+      this.api = api;
+    }
+
+    @Override
+    public long allocate(int size) {
+      if (size <= 0) throw new AssertionError("unexpected allocation size " + size);
+      if (outOfMemory) return 0;
+      long address = api.nativeAllocate(size);
+      if (address == 0 || allocations.putIfAbsent(address, size) != null)
+        throw new AssertionError("invalid native allocation");
+      return address;
+    }
+
+    @Override
+    public void free(long address, int size) {
+      if (!allocations.remove(address, size)) throw new AssertionError("mismatched native free");
+      api.nativeFree(address, size);
+    }
+
+    @Override
+    public ByteBuffer view(long address, int size) {
+      ByteBuffer view = api.nativeView(address, size);
+      return readOnly ? view.asReadOnlyBuffer() : view.order(ByteOrder.LITTLE_ENDIAN);
+    }
+
+    @Override
+    public long liveBytes() {
+      return allocations.values().stream().mapToLong(Integer::longValue).sum();
+    }
   }
 
   private static void verifyPrefix(ByteBuf buffer, int count, String context) {

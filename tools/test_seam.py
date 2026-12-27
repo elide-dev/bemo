@@ -24,7 +24,7 @@ class SeamTest(unittest.TestCase):
 
   def test_all_callback_imports_are_described(self):
     functions = seam.descriptor_functions(seam.DESCRIPTOR.read_text())
-    self.assertEqual(len(functions), 97)
+    self.assertEqual(len(functions), 98)
     for suffix in ('callback', 'batch_callback'):
       self.assertIn('elide_transport_driver_poll_' + suffix, functions)
 
@@ -64,7 +64,7 @@ class SeamTest(unittest.TestCase):
   def test_audited_leaf_inventory(self):
     leaves = set(re.findall(r'^import (\w+).* native_leaf=true@explicit_contract$',
                             seam.DESCRIPTOR.read_text(), re.M))
-    expected = {'bemo_abi_version', 'bemo_capabilities', 'bemo_alloc_live',
+    expected = {'bemo_abi_version', 'bemo_capabilities', 'bemo_alloc_live', 'bemo_http2_data_header',
                 'elide_transport_abi_version', 'elide_transport_last_error',
                 'elide_transport_serving_helper_prepare'}
     expected.update('elide_transport_http_' + name for name in

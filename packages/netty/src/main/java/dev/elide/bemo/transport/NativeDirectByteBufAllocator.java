@@ -14,31 +14,85 @@ import io.netty.util.internal.CleanableDirectBuffer;
 import io.netty.util.internal.PlatformDependent;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Direct buffers whose memory comes from Bemo's native allocator, the same allocator the transport
- * uses: bundled mimalloc, or the embedding application's mimalloc or Rust allocator. Netty's own
- * allocation path (the JDK, its cleaner, or {@code malloc}) is bypassed for these buffers.
+ * Direct buffers backed by Bemo's native allocator or a backend supplied by the embedding
+ * application. The same backend owns each allocation from creation through release.
  *
- * <p>Buffers are not pooled in Java; the native allocator already caches and reuses memory per
- * thread. Buffers may be released on any thread. Heap buffers come from {@link
+ * <p>Buffers are unpooled in Java and may be released on any thread. Heap buffers come from {@link
  * ByteBufAllocator#DEFAULT}. Unlike {@link NativeByteBufAllocator}, allocations are not charged to
  * a transport owner and need no handle.
  *
- * <p>Requires a binding whose {@link TransportNative#supportsNativeAllocation()} is true. This
- * allocator relies on Netty 4.2's {@code CleanableDirectBuffer} hook.
+ * <p>This allocator relies on Netty 4.2's {@code CleanableDirectBuffer} hook.
  */
 public final class NativeDirectByteBufAllocator extends AbstractByteBufAllocator {
-  private final TransportNative api;
+  /**
+   * Native storage for one allocator. Implementations must support concurrent calls and keep the
+   * storage valid until release, including when a different thread releases the buffer.
+   */
+  public interface Backend {
+    /** Allocate a positive number of bytes. Return zero if the allocation fails. */
+    long allocate(int size);
+
+    /** Free a nonzero address exactly once with its original allocation size. */
+    void free(long address, int size);
+
+    /**
+     * Return a writable direct view of exactly these bytes, positioned at zero with limit and
+     * capacity equal to {@code size}. The view borrows the storage and must never free it.
+     */
+    ByteBuffer view(long address, int size);
+
+    /** Bytes this backend has allocated and not yet freed. */
+    long liveBytes();
+  }
+
+  private record TransportBackend(TransportNative api) implements Backend {
+    TransportBackend {
+      if (!api.supportsNativeAllocation())
+        throw new UnsupportedOperationException("Bemo native allocation is unavailable");
+    }
+
+    @Override
+    public long allocate(int size) {
+      return api.nativeAllocate(size);
+    }
+
+    @Override
+    public void free(long address, int size) {
+      api.nativeFree(address, size);
+    }
+
+    @Override
+    public ByteBuffer view(long address, int size) {
+      return api.nativeView(address, size);
+    }
+
+    @Override
+    public long liveBytes() {
+      return api.nativeAllocatedBytes();
+    }
+  }
+
+  private final Backend backend;
   private final boolean unsafe = PlatformDependent.hasUnsafe();
 
+  /** Use a transport whose {@link TransportNative#supportsNativeAllocation()} is true. */
   public NativeDirectByteBufAllocator(TransportNative api) {
+    this(new TransportBackend(api));
+  }
+
+  /** Use an application-owned backend without changing the transport or other allocators. */
+  public static NativeDirectByteBufAllocator withBackend(Backend backend) {
+    return new NativeDirectByteBufAllocator(backend);
+  }
+
+  private NativeDirectByteBufAllocator(Backend backend) {
     super(true);
-    if (!api.supportsNativeAllocation())
-      throw new UnsupportedOperationException("Bemo native allocation is unavailable");
-    this.api = api;
+    this.backend = Objects.requireNonNull(backend, "backend");
   }
 
   @Override
@@ -58,35 +112,43 @@ public final class NativeDirectByteBufAllocator extends AbstractByteBufAllocator
     return false;
   }
 
-  /** Bytes currently allocated through Bemo's native allocator, process-wide. */
+  /** Live bytes reported by the backend, process-wide for Bemo's transport allocator. */
   public long nativeAllocatedBytes() {
-    return api.nativeAllocatedBytes();
+    return backend.liveBytes();
   }
 
   CleanableDirectBuffer allocate(int capacity) {
     if (capacity == 0) return Empty.INSTANCE;
-    long address = api.nativeAllocate(capacity);
+    long address = backend.allocate(capacity);
     if (address == 0)
       throw new OutOfMemoryError("Bemo native allocator could not provide " + capacity + " bytes");
     try {
       // Netty's NIO-backed buffers read and write through this view in big-endian order.
-      ByteBuffer view = api.nativeView(address, capacity).order(ByteOrder.BIG_ENDIAN);
-      return new Allocation(api, address, capacity, view);
+      ByteBuffer view = backend.view(address, capacity);
+      if (!view.isDirect()
+          || view.isReadOnly()
+          || view.capacity() != capacity
+          || view.remaining() != capacity
+          || (PlatformDependent.hasDirectByteBufferAddress(view)
+              && PlatformDependent.directBufferAddress(view) != address)) {
+        throw new IllegalArgumentException("Invalid native allocation view");
+      }
+      return new Allocation(backend, address, capacity, view.order(ByteOrder.BIG_ENDIAN));
     } catch (RuntimeException | Error error) {
-      api.nativeFree(address, capacity);
+      backend.free(address, capacity);
       throw error;
     }
   }
 
   /** Native memory with exactly one free, whichever thread releases the buffer. */
   private static final class Allocation implements CleanableDirectBuffer {
-    private final TransportNative api;
+    private final Backend backend;
     private final AtomicLong address;
     private final int capacity;
     private final ByteBuffer buffer;
 
-    Allocation(TransportNative api, long address, int capacity, ByteBuffer buffer) {
-      this.api = api;
+    Allocation(Backend backend, long address, int capacity, ByteBuffer buffer) {
+      this.backend = backend;
       this.address = new AtomicLong(address);
       this.capacity = capacity;
       this.buffer = buffer;
@@ -100,7 +162,7 @@ public final class NativeDirectByteBufAllocator extends AbstractByteBufAllocator
     @Override
     public void clean() {
       long released = address.getAndSet(0);
-      if (released != 0) api.nativeFree(released, capacity);
+      if (released != 0) backend.free(released, capacity);
     }
 
     @Override

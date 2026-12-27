@@ -13,6 +13,8 @@ ignored:
 | --- | --- | --- |
 | 1 | `BEMO_CAP_TRANSPORT_V3` | The complete Elide transport ABI 3 (`elide_transport_*`) |
 | 2 | `BEMO_CAP_NATIVE_ALLOC` | `bemo_alloc`, `bemo_free`, and `bemo_alloc_live` |
+| 4 | `BEMO_CAP_HTTP1_COMPLETE_CREDIT` | Completion after a complete HTTP/1 response reaches the wire |
+| 8 | `BEMO_CAP_HTTP2_DATA_HEADER` | `bemo_http2_data_header` decodes an unpadded HTTP/2 DATA header |
 
 A capability is advertised only once its operations and their ownership tests
 exist.
