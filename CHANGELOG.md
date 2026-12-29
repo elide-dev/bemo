@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/elide-dev/bemo/compare/v0.7.0...v0.8.0) (2026-12-29)
+
+
+### Features
+
+* **http2:** expose duplex streaming and response trailers ([#125](https://github.com/elide-dev/bemo/issues/125)) ([092065d](https://github.com/elide-dev/bemo/commit/092065dcb7fd89e032070c6e8acbe49ea2fe1e2b))
+
 ## [0.7.0](https://github.com/elide-dev/bemo/compare/v0.6.1...v0.7.0) (2026-12-17)
 
 
