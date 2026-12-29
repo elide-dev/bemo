@@ -23,5 +23,7 @@ pub const CAP_TRANSPORT_V3: u64 = 1;
 pub const CAP_NATIVE_ALLOC: u64 = 2;
 /// Complete HTTP/1 responses can report physical completion.
 pub const CAP_HTTP1_COMPLETE_CREDIT: u64 = 4;
+/// HTTP/2 duplex streaming and trailing response headers.
+pub const CAP_HTTP2_TRAILERS: u64 = 8;
 /// Implemented data-plane capabilities.
-pub const CAPABILITIES: u64 = CAP_TRANSPORT_V3 | CAP_NATIVE_ALLOC | CAP_HTTP1_COMPLETE_CREDIT;
+pub const CAPABILITIES: u64 = CAP_TRANSPORT_V3 | CAP_NATIVE_ALLOC | CAP_HTTP1_COMPLETE_CREDIT | CAP_HTTP2_TRAILERS;

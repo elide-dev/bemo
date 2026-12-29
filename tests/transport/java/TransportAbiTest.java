@@ -12,6 +12,7 @@ public final class TransportAbiTest {
 
   public static void verify(TransportNative api) throws Exception {
     check(api.version() == 3 && TransportNative.ABI_VERSION == 3, "ABI version");
+    check(api.supportsHttp2Trailers(), "HTTP/2 trailers");
     long owner = api.ownerNew(16);
     long buffer = api.bufferNew(owner, 16);
     check(owner != 0 && buffer != 0, "allocation");

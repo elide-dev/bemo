@@ -86,6 +86,10 @@ pub const HAS_BODY: u8 = 1;
 pub const HAS_HEADER_METADATA: u8 = 2;
 /// Flag for [`elide_transport_http_respond`]: send the head only; the body follows as parts.
 pub const RESPOND_STREAM: u32 = 2;
+/// Keep receiving HTTP/2 request DATA after the streaming response head.
+pub const RESPOND_DUPLEX: u32 = 8;
+/// Finish a streamed HTTP/2 response with trailing HEADERS.
+pub const RESPOND_TRAILERS: u32 = 16;
 /// Report one physical completion for a complete HTTP/1 response.
 pub const RESPOND_COMPLETE_CREDIT: u32 = 4;
 /// Flag for [`elide_transport_http_chunk_send`]: this part ends the response.
@@ -1574,7 +1578,16 @@ pub unsafe fn elide_transport_http_respond(
   body_length: u64,
   flags: u32,
 ) -> i32 {
-  if !(100..1000).contains(&status) || (count > 0 && headers.is_null()) {
+  let trailers = flags & RESPOND_TRAILERS != 0;
+  let duplex = flags & RESPOND_DUPLEX != 0;
+  if trailers {
+    if flags != RESPOND_TRAILERS || status != 0 || !(1..=128).contains(&count) || body_length != 0 {
+      return INVALID;
+    }
+  } else if !(100..1000).contains(&status) || (duplex && flags != RESPOND_STREAM | RESPOND_DUPLEX) {
+    return INVALID;
+  }
+  if count > 0 && headers.is_null() {
     return INVALID;
   }
   let stream = flags & RESPOND_STREAM != 0;
@@ -1621,7 +1634,22 @@ pub unsafe fn elide_transport_http_respond(
       if complete_credit {
         return INVALID;
       }
-      return h2_socket::respond(state, exchange, status as u16, &headers, body, body_length, stream);
+      if trailers {
+        return h2_socket::trailers(state, exchange, &headers);
+      }
+      return h2_socket::respond(
+        state,
+        exchange,
+        status as u16,
+        &headers,
+        body,
+        body_length,
+        stream,
+        duplex,
+      );
+    }
+    if duplex || trailers {
+      return INVALID;
     }
     let Some(entry) = state.http.exchanges.get_mut(&exchange) else {
       return INVALID;

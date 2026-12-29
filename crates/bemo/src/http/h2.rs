@@ -466,6 +466,16 @@ impl Connection {
     Ok(events)
   }
 
+  pub(crate) fn trailers(&mut self, id: u32, fields: http::HeaderMap) -> io::Result<()> {
+    self
+      .streams
+      .get_mut(&id)
+      .and_then(|s| s.send.as_mut())
+      .ok_or(io::ErrorKind::NotFound)?
+      .send_trailers(fields)
+      .map_err(io::Error::other)
+  }
+
   pub(crate) fn response(&mut self, id: u32, head: Response<()>, end: bool) -> io::Result<()> {
     let stream = self.streams.get_mut(&id).ok_or(io::ErrorKind::NotFound)?;
     if stream.reset || stream.send.is_some() {

@@ -36,6 +36,13 @@ public interface TransportNative {
   /** Optional metadata capability for one physical completion of a complete HTTP/1 response. */
   long CAP_HTTP1_COMPLETE_CREDIT = 4;
 
+  long CAP_HTTP2_TRAILERS = 8;
+
+  /** Whether HTTP/2 duplex and trailing HEADERS are available. Check before using either flag. */
+  default boolean supportsHttp2Trailers() {
+    return false;
+  }
+
   /** Legacy backends keep the streaming response protocol. */
   default boolean supportsCompleteHttp1Responses() {
     return false;
@@ -441,7 +448,7 @@ public interface TransportNative {
    */
   int socketHttp(long workload, long driver, long socket, long owner, long capacity);
 
-  /** Activate native HTTP/1.1 over a retained server TLS context. */
+  /** Activate native HTTP/1.1 or ALPN-negotiated HTTP/2 over a retained server TLS context. */
   int socketHttpTls(
       long workload, long driver, long socket, long owner, long capacity, long context);
 
@@ -451,7 +458,7 @@ public interface TransportNative {
    */
   int httpMethod(long exchange);
 
-  /** 0 for HTTP/1.0, 1 for HTTP/1.1. */
+  /** 0 for HTTP/1.0, 1 for HTTP/1.1, 2 for HTTP/2. */
   int httpVersion(long exchange);
 
   /** Return the number of header span pairs in a live HTTP exchange. */
@@ -468,6 +475,17 @@ public interface TransportNative {
 
   /** Flag for {@link #httpRespond}: send the head only; the body follows as parts. */
   int RESPOND_STREAM = 2;
+
+  /** Combine with RESPOND_STREAM on HTTP/2 to keep receiving request body events. */
+  int RESPOND_DUPLEX = 8;
+
+  /**
+   * Finish a streamed HTTP/2 response with trailing HEADERS instead of CHUNK_FINAL. Call {@link
+   * #httpRespond} again with this flag alone, status and body length zero, and 1–128 fields (16 KiB
+   * including 32 bytes per field). Fields are copied before return. One PART_SENT reports
+   * completion of the header block.
+   */
+  int RESPOND_TRAILERS = 16;
 
   /** Requires {@link #supportsCompleteHttp1Responses}; incompatible with streaming and HTTP/2. */
   int RESPOND_COMPLETE_CREDIT = 4;

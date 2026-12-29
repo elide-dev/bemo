@@ -30,6 +30,12 @@ public final class FfmTransportNative implements TransportNative {
   private static final MemorySegment ALL = MemorySegment.NULL.reinterpret(Long.MAX_VALUE);
 
   private final boolean completeHttp1;
+  private final boolean trailers;
+
+  @Override
+  public boolean supportsHttp2Trailers() {
+    return trailers;
+  }
 
   @Override
   public boolean supportsCompleteHttp1Responses() {
@@ -279,7 +285,7 @@ public final class FfmTransportNative implements TransportNative {
     if (ValueLayout.ADDRESS.byteSize() != 8)
       throw new UnsupportedOperationException("64-bit JVM required");
     SymbolLookup symbols = SymbolLookup.libraryLookup(library, Arena.global());
-    boolean complete = false;
+    long httpBits = 0;
     var capabilitySymbol = symbols.find("bemo_capabilities");
     if (capabilitySymbol.isPresent()) {
       try {
@@ -287,12 +293,13 @@ public final class FfmTransportNative implements TransportNative {
             Linker.nativeLinker()
                 .downcallHandle(
                     capabilitySymbol.get(), FunctionDescriptor.of(ValueLayout.JAVA_LONG));
-        complete = ((long) capabilities.invokeExact() & CAP_HTTP1_COMPLETE_CREDIT) != 0;
+        httpBits = (long) capabilities.invokeExact();
       } catch (Throwable error) {
         throw failure(error);
       }
     }
-    completeHttp1 = complete;
+    completeHttp1 = (httpBits & CAP_HTTP1_COMPLETE_CREDIT) != 0;
+    trailers = (httpBits & CAP_HTTP2_TRAILERS) != 0;
     version = bind(symbols, "abi_version", ValueLayout.JAVA_INT);
     if (version() != TransportNative.ABI_VERSION)
       throw new IllegalArgumentException("Unsupported transport ABI version");
