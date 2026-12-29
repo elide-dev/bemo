@@ -29,6 +29,11 @@ class BackendTransport implements TransportNative {
   }
 
   @Override
+  public boolean supportsHttp2Trailers() {
+    return delegate.supportsHttp2Trailers();
+  }
+
+  @Override
   public boolean supportsCompleteHttp1Responses() {
     return delegate.supportsCompleteHttp1Responses();
   }

@@ -32,6 +32,9 @@ pub(super) struct Response {
   body_bytes: u64,
   queued_bytes: usize,
   final_queued: bool,
+  trailers: Option<http::HeaderMap>,
+  trailer_pending: bool,
+  header_end: bool,
   header_sent: bool,
   header_wire_bytes: usize,
   wire_ended: bool,
@@ -118,6 +121,9 @@ impl Response {
       body_bytes: 0,
       queued_bytes: 0,
       final_queued: !streaming,
+      trailers: None,
+      trailer_pending: false,
+      header_end: false,
       header_sent: false,
       header_wire_bytes: 0,
       wire_ended: false,
@@ -193,6 +199,43 @@ impl Response {
     Ok(())
   }
 
+  pub(super) fn trailers(&mut self, headers: &[ResponseHeader<'_>]) -> Result<(), i32> {
+    if !self.accepting() || self.bodiless || self.declared.is_some_and(|n| n != self.body_bytes) {
+      return Err(INVALID);
+    }
+    let mut fields = http::HeaderMap::new();
+    let mut remaining = 16384usize;
+    for h in headers {
+      remaining = remaining
+        .checked_sub(32 + h.name.len())
+        .and_then(|n| n.checked_sub(h.value.len()))
+        .ok_or(INVALID)?;
+      let name = HeaderName::from_bytes(h.name).map_err(|_| INVALID)?;
+      if matches!(
+        name.as_str(),
+        "connection"
+          | "keep-alive"
+          | "proxy-connection"
+          | "transfer-encoding"
+          | "upgrade"
+          | "trailer"
+          | "te"
+          | "content-length"
+          | "host"
+          | "content-encoding"
+          | "content-type"
+          | "content-range"
+      ) {
+        return Err(INVALID);
+      }
+      fields.append(name, HeaderValue::from_bytes(h.value).map_err(|_| INVALID)?);
+    }
+    self.trailers = Some(fields);
+    self.trailer_pending = true;
+    self.final_queued = true;
+    Ok(())
+  }
+
   /// Feed queued payload within peer capacity. This operation grants no producer credit.
   pub(super) fn progress(&mut self, connection: &mut h2::Connection, stream: u32) -> io::Result<()> {
     if self.failed {
@@ -218,6 +261,11 @@ impl Response {
       }
       part.submitted = true;
     }
+    if self.parts.back().is_none_or(|p| p.submitted)
+      && let Some(fields) = self.trailers.take()
+    {
+      connection.trailers(stream, fields)?;
+    }
     self.retire_local();
     Ok(())
   }
@@ -229,15 +277,20 @@ impl Response {
     }
     match mark.kind {
       HEADERS | CONTINUATION => {
+        if mark.kind == HEADERS {
+          self.header_end = mark.flags & END_STREAM != 0;
+          self.header_wire_bytes = 0;
+        }
         self.header_wire_bytes += 9 + mark.payload_bytes;
         if mark.flags & END_HEADERS != 0 {
           self.header_sent = true;
           if self.streaming {
             self.events.push_back(self.header_wire_bytes as i64);
           }
-        }
-        if mark.kind == HEADERS && mark.flags & END_STREAM != 0 {
-          self.wire_ended = true;
+          if self.header_end {
+            self.wire_ended = true;
+            self.trailer_pending = false;
+          }
         }
       }
       DATA => {
@@ -297,7 +350,11 @@ impl Response {
         self.events.push_back(error);
         self.header_sent = true;
       }
-      self.events.extend(std::iter::repeat_n(error, self.parts.len()));
+      self.events.extend(std::iter::repeat_n(
+        error,
+        self.parts.len() + usize::from(self.trailer_pending),
+      ));
+      self.trailer_pending = false;
     }
     self.parts.clear();
     self.queued_bytes = 0;

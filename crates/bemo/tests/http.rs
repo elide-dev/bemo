@@ -3968,6 +3968,16 @@ fn respond_rejects_impossible_body_length_without_streaming_instead_of_ub() {
 #[test]
 #[cfg_attr(miri, ignore = "io_uring and real sockets are unavailable under miri")]
 fn native_h2_streams_request_bodies_and_rejects_unsupported_expectations_natively() {
+  upload_h2(false);
+}
+
+#[test]
+#[cfg_attr(miri, ignore = "io_uring and real sockets are unavailable under miri")]
+fn native_h2_duplex_accepts_upload_after_response_headers() {
+  upload_h2(true);
+}
+
+fn upload_h2(duplex: bool) {
   use rustls::pki_types::ServerName;
   use std::future::Future;
   use std::sync::Arc;
@@ -3994,7 +4004,9 @@ fn native_h2_streams_request_bodies_and_rejects_unsupported_expectations_nativel
       .body(())
       .unwrap();
     let (upload, mut body) = sender.send_request(upload, false).unwrap();
-    body.send_data(bytes::Bytes::from_static(b"hello h2"), true).unwrap();
+    if !duplex {
+      body.send_data(bytes::Bytes::from_static(b"hello h2"), true).unwrap();
+    }
     let rejected = http::Request::builder()
       .uri("https://localhost/expect")
       .header("expect", "fancy")
@@ -4018,6 +4030,9 @@ fn native_h2_streams_request_bodies_and_rejects_unsupported_expectations_nativel
           && let Poll::Ready(response) = replies[index].as_mut().poll(&mut cx)
         {
           let response = response.unwrap();
+          if duplex && index == 0 {
+            body.send_data(bytes::Bytes::from_static(b"hello h2"), true).unwrap();
+          }
           statuses[index] = response.status().as_u16();
           bodies[index] = Some(response.into_body());
         }
@@ -4052,11 +4067,33 @@ fn native_h2_streams_request_bodies_and_rejects_unsupported_expectations_nativel
   assert_eq!(elide_transport_http_version(exchange), 2);
   assert_eq!(view(exchange, VIEW_PATH, 0), b"/upload");
   assert_eq!(view(exchange, VIEW_METHOD, 0), b"POST");
+  if duplex {
+    // SAFETY: Empty header and body ranges.
+    let status = unsafe {
+      elide_transport_http_respond(
+        h.driver,
+        exchange,
+        200,
+        std::ptr::null(),
+        0,
+        std::ptr::null(),
+        6,
+        RESPOND_STREAM | RESPOND_DUPLEX,
+      )
+    };
+    assert_eq!(status, 0);
+    h.take(EVENT_PART_SENT, 1);
+  }
   let (segments, end) = h.take_body(exchange);
   assert_eq!(end.result, 0);
   assert_eq!(body_of(&segments), b"hello h2");
   h.release_segments(&segments);
-  respond(h.driver, exchange, 200, &[], b"stored");
+  if duplex {
+    send_chunk(h.driver, exchange, b"stored", true);
+    h.take(EVENT_PART_SENT, 1);
+  } else {
+    respond(h.driver, exchange, 200, &[], b"stored");
+  }
   assert_eq!(elide_transport_http_free(h.driver, exchange), 0);
   elide_transport_http_drain(h.driver);
   h.take(EVENT_CLOSED, 1);
@@ -4129,6 +4166,7 @@ fn retained_stream_parts_keep_handles_on_busy_invalid_and_length_failure() {
 #[derive(Debug, PartialEq, Eq)]
 enum H2Reply {
   Response(u16, Vec<u8>),
+  Trailers(Vec<u8>, http::HeaderMap),
   Reset(h2::Reason),
 }
 
@@ -4201,7 +4239,13 @@ fn h2_client(
                 body.flow_control().release_capacity(bytes.len()).unwrap();
               }
               Poll::Ready(None) => {
-                replies[index] = Some(H2Reply::Response(*status, std::mem::take(&mut data[index])));
+                if let Poll::Ready(result) = body.poll_trailers(&mut cx) {
+                  let bytes = std::mem::take(&mut data[index]);
+                  replies[index] = Some(match result.unwrap() {
+                    Some(fields) => H2Reply::Trailers(bytes, fields),
+                    None => H2Reply::Response(*status, bytes),
+                  });
+                }
                 break;
               }
               Poll::Ready(Some(Err(error))) => {
@@ -4250,6 +4294,57 @@ fn close_h2_harness(mut h: Harness) {
   assert_eq!(elide_transport_buffer_release(h.batch), 0);
   assert_eq!(elide_transport_owner_used(h.owner), 0);
   assert_eq!(elide_transport_owner_release(h.owner), 0);
+}
+
+#[test]
+#[cfg_attr(miri, ignore = "io_uring and real sockets are unavailable under miri")]
+
+fn native_h2_trailers_end_stream_after_data_and_earn_one_credit() {
+  let (mut h, config) = tls_fixture_with_protocol(&[&rustls::version::TLS13], b"h2");
+  let client = h2_client(h.peer.try_clone().unwrap(), config, &["/trailers"]);
+  let exchange = h.take(EVENT_REQUEST, 1)[0].value;
+  let driver = h.driver;
+  let finish = |name: &[u8], value: &[u8]| {
+    let records = [
+      name.as_ptr() as u64,
+      name.len() as u64,
+      value.as_ptr() as u64,
+      value.len() as u64,
+    ];
+    // SAFETY: Both borrowed slices and the record live through the call.
+    unsafe {
+      elide_transport_http_respond(
+        driver,
+        exchange,
+        0,
+        records.as_ptr(),
+        1,
+        std::ptr::null(),
+        0,
+        RESPOND_TRAILERS,
+      )
+    }
+  };
+  assert_eq!(finish(b"grpc-status", b"0"), INVALID);
+  respond_stream(driver, exchange, 200, &[], 5);
+  assert_eq!(finish(b"grpc-status", b"0"), INVALID);
+  send_chunk(driver, exchange, b"hello", false);
+  assert_eq!(finish(b"content-length", b"5"), INVALID);
+  assert_eq!(finish(b":status", b"200"), INVALID);
+  assert_eq!(finish(b"x-test", b"bad\r"), INVALID);
+  assert_eq!(finish(b"x-test", &[b'a'; 16384]), INVALID);
+  let mut status = *b"0";
+  assert_eq!(finish(b"grpc-status", &status), 0);
+  status.fill(b'1');
+  assert_eq!(finish(b"grpc-status", &status), INVALID);
+  let sent = h.take(EVENT_PART_SENT, 3);
+  assert_eq!(sent[1].result, 5);
+  assert!(sent[2].result > 0);
+  assert_eq!(elide_transport_http_free(driver, exchange), 0);
+  close_h2_harness(h);
+  let mut fields = http::HeaderMap::new();
+  fields.insert("grpc-status", http::HeaderValue::from_static("0"));
+  assert_eq!(client.join().unwrap(), [H2Reply::Trailers(b"hello".to_vec(), fields)]);
 }
 
 #[test]

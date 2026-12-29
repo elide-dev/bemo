@@ -522,6 +522,30 @@ pub(super) fn closed(http: &mut HttpSocket, socket: u64, events: &mut VecDeque<N
   }
 }
 
+pub(super) fn trailers(state: &mut DriverState, exchange: u64, headers: &[ResponseHeader<'_>]) -> i32 {
+  let Some(entry) = state.http.exchanges.get(&exchange) else {
+    return INVALID;
+  };
+  let socket = entry.socket;
+  let Some(stream) = state
+    .http
+    .sockets
+    .get_mut(&socket)
+    .and_then(|s| s.h2.as_mut())
+    .and_then(|h| h.streams.get_mut(&entry.stream))
+  else {
+    return INVALID;
+  };
+  if stream.reset || stream.response.as_mut().is_none_or(|r| r.trailers(headers).is_err()) {
+    return INVALID;
+  }
+  let mut events = VecDeque::new();
+  pump(state, socket, &mut events);
+  state.http.overflow.extend(events);
+  0
+}
+
+#[allow(clippy::too_many_arguments)]
 pub(super) fn respond(
   state: &mut DriverState,
   exchange: u64,
@@ -530,6 +554,7 @@ pub(super) fn respond(
   body: &[u8],
   body_length: u64,
   streaming: bool,
+  duplex: bool,
 ) -> i32 {
   let Some(entry) = state.http.exchanges.get_mut(&exchange) else {
     return INVALID;
@@ -565,7 +590,7 @@ pub(super) fn respond(
   stream.response = Some(response);
   entry.responded = true;
   let mut events = VecDeque::new();
-  if !stream.body_ended {
+  if !duplex && !stream.body_ended {
     stream.body_ended = true;
     stream.discarded = true;
     events.push_back(event(EVENT_BODY_END, 0, socket, exchange, aborted()));

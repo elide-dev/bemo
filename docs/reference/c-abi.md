@@ -21,6 +21,7 @@ Query the metadata ABI before resolving anything else. Capabilities are additive
 | `BEMO_CAP_TRANSPORT_V3` | `UINT64_C(1)` |
 | `BEMO_CAP_NATIVE_ALLOC` | `UINT64_C(2)` |
 | `BEMO_CAP_HTTP1_COMPLETE_CREDIT` | `UINT64_C(4)` |
+| `BEMO_CAP_HTTP2_TRAILERS` | `UINT64_C(8)` |
 
 ### Functions
 
@@ -362,7 +363,7 @@ int32_t elide_transport_http_view(uint64_t exchange, uint32_t kind, uint32_t ind
 
 #### `elide_transport_http_respond`
 
-headers: count records of {name address, name length, value address, value length}. Flag 4 (RESPOND_COMPLETE_CREDIT), advertised by Bemo capability 2, requests one PART_SENT after physical completion of a complete HTTP/1 response. It rejects streaming and HTTP/2 combinations. Freeing suppresses reports while retaining wire leases. Flag 2 (RESPOND_STREAM) sends the head only and ignores body: bodyLength then declares content-length, or UINT64_MAX for chunked. Parts follow through http_chunk_send.
+headers: count records of {name address, name length, value address, value length}. With BEMO_CAP_HTTP2_TRAILERS on HTTP/2, combine flag 8 (RESPOND_DUPLEX) with STREAM to keep receiving request DATA. Finish a streamed response with flag 16 alone (RESPOND_TRAILERS), status and bodyLength zero, 1..128 fields (16 KiB including 32 bytes per field). Copies fields, queues one PART_SENT after the final header block. Do not send CHUNK_FINAL as well. Flag 4 (RESPOND_COMPLETE_CREDIT), advertised by Bemo capability 2, requests one PART_SENT after physical completion of a complete HTTP/1 response. It rejects streaming and HTTP/2 combinations. Freeing suppresses reports while retaining wire leases. Flag 2 (RESPOND_STREAM) sends the head only and ignores body: bodyLength then declares content-length, or UINT64_MAX for chunked. Parts follow through http_chunk_send.
 
 ```c
 int32_t elide_transport_http_respond(uint64_t driver, uint64_t exchange, uint32_t status, const uint64_t *headers, uint32_t count, const uint8_t *body, uint64_t bodyLength, uint32_t flags);

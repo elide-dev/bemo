@@ -169,6 +169,11 @@ int32_t elide_transport_http_keep_alive(uint64_t exchange);
 /* kind: 0 method, 1 path, 2 header name, 3 header value, 4 body, 5 whole head; output receives address, length. */
 int32_t elide_transport_http_view(uint64_t exchange, uint32_t kind, uint32_t index, uint64_t *output);
 /* headers: count records of {name address, name length, value address, value length}.
+ * With BEMO_CAP_HTTP2_TRAILERS on HTTP/2, combine flag 8 (RESPOND_DUPLEX)
+ * with STREAM to keep receiving request DATA. Finish a streamed response with
+ * flag 16 alone (RESPOND_TRAILERS), status and bodyLength zero, 1..128 fields
+ * (16 KiB including 32 bytes per field). Copies fields, queues one PART_SENT
+ * after the final header block. Do not send CHUNK_FINAL as well.
  * Flag 4 (RESPOND_COMPLETE_CREDIT), advertised by Bemo capability 2, requests one
  * PART_SENT after physical completion of a complete HTTP/1 response. It rejects
  * streaming and HTTP/2 combinations. Freeing suppresses reports while retaining wire leases.

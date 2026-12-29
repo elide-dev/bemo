@@ -34,6 +34,11 @@ public final class CapiTransportNative implements TransportNative {
       (BemoNatives.bemo_capabilities() & CAP_HTTP1_COMPLETE_CREDIT) != 0;
 
   @Override
+  public boolean supportsHttp2Trailers() {
+    return (BemoNatives.bemo_capabilities() & CAP_HTTP2_TRAILERS) != 0;
+  }
+
+  @Override
   public boolean supportsCompleteHttp1Responses() {
     return completeHttp1;
   }
