@@ -141,3 +141,20 @@ Pending kernel operations keep their own buffer leases. A driver releases its
 storage only after the kernel stops accessing it, so shutdown can wait on
 in-flight io_uring or IOCP completions. The `dev.elide.TransportShutdown` JFR
 event reports retries and any bytes still retained.
+
+### External device signers in Rust
+
+A Rust embedder can construct a `bemo::tls::device::DeviceClient` with an exact DNS name,
+server trust anchors, a Rustls `CertifiedKey` and the provisioned device profile.
+Implement `SigningKey::public_key` with the signer's SPKI. The constructor checks its
+match to the leaf and requires the profile's ECDSA scheme. Supply a P-384 PIV or TPM 2.0 key
+or an approved Apple Secure Enclave P-256 key. Software fixtures exercise the protocol
+in tests. Provider provenance must be checked at enrollment.
+
+Keep a separate pool per authority and enrollment. On rotation, drain the old pool
+and build a fresh client. The client advertises h2, requires TLS 1.3, prefers
+X25519MLKEM768 and disables resumption. Check negotiated ALPN before dispatch.
+Keep blocking PIN or touch interactions off the network driver.
+
+This API is Rust-only. The Netty PEM and PKCS#8 builders still require exportable
+keys. Do not export hardware keys to adapt them to these builders.

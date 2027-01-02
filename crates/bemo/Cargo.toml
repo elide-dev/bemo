@@ -41,6 +41,7 @@ aws-lc-rs = { workspace = true }
 libmimalloc-sys = { workspace = true, optional = true, features = ["local_dynamic_tls"] }
 
 [dev-dependencies]
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs"] }
 flate2 = { workspace = true }
 criterion = { package = "codspeed-criterion-compat", version = "=6.1.0", default-features = false, features = ["cargo_bench_support"] }
 
