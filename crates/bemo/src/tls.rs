@@ -15,6 +15,7 @@ use rustls::unbuffered::{ConnectionState, EncodeError, EncryptError, UnbufferedS
 
 use crate::buffer::{Budget, Buffer, FrozenBuffer, TlsOutput};
 
+pub mod device;
 pub mod engine;
 
 const MAX_OUTPUT: usize = 1024 * 1024;
