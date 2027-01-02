@@ -27,7 +27,7 @@ socket2 = { version = "0.6", features = ["all"] }
 libc = { version = "0" }
 rustls = { version = "=0.23.49", default-features = false }
 aws-lc-rs = { version = "=1.20.0", default-features = false }
-libmimalloc-sys = { version = "=0.1.49" }
+libmimalloc-sys = { version = "=3.7.3" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
