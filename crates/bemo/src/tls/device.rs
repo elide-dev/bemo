@@ -17,6 +17,8 @@ use super::engine::Engine;
 pub enum Device {
   /// PIV with a P-384 signing key.
   Piv,
+  /// TPM 2.0 with a non-migratable P-384 signing key.
+  Tpm2,
   /// Secure Enclave with a P-256 signing key.
   AppleSecureEnclave,
 }
@@ -38,7 +40,7 @@ impl DeviceClient {
     };
     key.keys_match()?;
     let scheme = match device {
-      Device::Piv => SignatureScheme::ECDSA_NISTP384_SHA384,
+      Device::Piv | Device::Tpm2 => SignatureScheme::ECDSA_NISTP384_SHA384,
       Device::AppleSecureEnclave => SignatureScheme::ECDSA_NISTP256_SHA256,
     };
     if !key
@@ -100,9 +102,10 @@ mod tests {
   }
 
   #[test]
-  fn authenticated_http2_on_both_profiles() {
+  fn authenticated_http2_on_all_profiles() {
     for (alg, device) in [
       (&PKCS_ECDSA_P384_SHA384, Device::Piv),
+      (&PKCS_ECDSA_P384_SHA384, Device::Tpm2),
       (&PKCS_ECDSA_P256_SHA256, Device::AppleSecureEnclave),
     ] {
       let key = identity(alg);

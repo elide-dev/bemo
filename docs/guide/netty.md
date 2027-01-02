@@ -147,7 +147,7 @@ event reports retries and any bytes still retained.
 A Rust embedder can construct a `bemo::tls::device::DeviceClient` with an exact DNS name,
 server trust anchors, a Rustls `CertifiedKey` and the provisioned device profile.
 Implement `SigningKey::public_key` with the signer's SPKI. The constructor checks its
-match to the leaf and requires the profile's ECDSA scheme. Supply a P-384 PIV key
+match to the leaf and requires the profile's ECDSA scheme. Supply a P-384 PIV or TPM 2.0 key
 or an approved Apple Secure Enclave P-256 key. Software fixtures exercise the protocol
 in tests. Provider provenance must be checked at enrollment.
 
